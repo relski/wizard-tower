@@ -1,0 +1,1613 @@
+/* Styles for the components: icons, the player panel and its menu, the tab section, the enemy
+   tab, the element row of the pick screen and the card badges, the cast panel, the action bar,
+   the pick and shop screens, and the cast animation. Everything here uses the tokens from
+   tokens.css. */
+
+.icon {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+}
+
+/* text for screen readers only (for example the word "Gold" next to a coin icon) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* player panel: the element, gold, the game's title and the menu button. It is a plain row on
+   the page, without a box. */
+.player-panel {
+  position: relative; /* the menu opens below it */
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  background: transparent;
+  border: 0;
+}
+
+/* the chosen element's icon, in front of the title (it keeps the element's own colors) */
+.game-emblem {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.game-emblem .icon {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+.game-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--serif);
+  font-size: clamp(18px, 5.6vw, 24px);
+  font-variant: small-caps;
+  font-weight: bold;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+/* the element's color, wherever an element is shown on the pick screen, the decks tab and the
+   starting decks popup */
+.element-pick[data-element="fire"],
+.element-detail[data-element="fire"],
+.element-card[data-element="fire"],
+.pending-card[data-element="fire"] {
+  --chip: var(--element-fire);
+}
+
+.element-pick[data-element="ice"],
+.element-detail[data-element="ice"],
+.element-card[data-element="ice"],
+.pending-card[data-element="ice"] {
+  --chip: var(--element-ice);
+}
+
+.element-pick[data-element="lightning"],
+.element-detail[data-element="lightning"],
+.element-card[data-element="lightning"],
+.pending-card[data-element="lightning"] {
+  --chip: var(--element-lightning);
+}
+
+.element-pick[data-element="earth"],
+.element-detail[data-element="earth"],
+.element-card[data-element="earth"],
+.pending-card[data-element="earth"] {
+  --chip: var(--element-earth);
+}
+
+/* The pick screen: the four elements in one row, each a big icon over its name in the element's
+   color. The selected one has a ring and a tint, and its description is shown under the row. */
+.element-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.element-pick {
+  --chip: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 104px;
+  padding: var(--space-3) var(--space-1);
+  font-size: var(--font-sm);
+  color: var(--chip);
+  background: var(--bg);
+  border: 1px solid var(--chip);
+}
+
+.element-pick .icon {
+  width: 3rem;
+  height: 3rem;
+}
+
+.element-pick[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--chip) 18%, var(--bg));
+  border: 2px solid var(--chip);
+}
+
+@media (hover: hover) {
+  .element-pick:not([aria-pressed="true"]):hover {
+    background: color-mix(in srgb, var(--chip) 10%, var(--bg));
+  }
+}
+
+.element-detail {
+  --chip: var(--text);
+  border-color: var(--chip);
+  background: color-mix(in srgb, var(--chip) 8%, var(--panel));
+}
+
+.element-detail-name {
+  font-size: var(--font-lg);
+  font-weight: bold;
+  color: var(--chip);
+}
+
+/* the element among the cards of the starting decks popup */
+.pending-card[data-element] {
+  border-color: var(--chip);
+  background: color-mix(in srgb, var(--chip) 14%, var(--bg));
+}
+
+.pending-card[data-element] .slot-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--chip);
+}
+
+/* the element at the top of the decks tab: not a button, tinted in the element's color */
+.element-card {
+  --chip: var(--text);
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2) var(--space-3);
+  background: color-mix(in srgb, var(--chip) 14%, var(--bg));
+  border: 1px solid var(--chip);
+  border-radius: var(--radius);
+}
+
+.element-card .slot-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: bold;
+  color: var(--chip);
+}
+
+/* a small label on a card: modifier */
+.type-badge {
+  --badge: var(--muted);
+  display: inline-block;
+  padding: 0 var(--space-2);
+  font-size: var(--font-xs);
+  font-weight: bold;
+  line-height: 1.5;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--badge);
+  border: 1px solid var(--badge);
+  border-radius: var(--radius-pill);
+}
+
+.type-badge[data-type="modifier"] {
+  --badge: var(--type-modifier);
+}
+
+/* beside a card's name */
+.slot-name .type-badge {
+  margin-left: var(--space-2);
+  vertical-align: middle;
+}
+
+.gold {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: bold;
+}
+
+/* the coin is gold; the number keeps the text color */
+.gold .icon {
+  color: var(--gold);
+}
+
+/* a square button with only an icon in it */
+.icon-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  margin-left: auto; /* the other end of the top bar */
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+}
+
+@media (hover: hover) {
+  .icon-button:hover {
+    background: var(--hover-tint);
+  }
+}
+
+.game-menu {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 200px;
+  padding: var(--space-3);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-raised);
+}
+
+.game-menu button.small {
+  margin-top: 0;
+}
+
+.theme-setting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--font-sm);
+}
+
+.theme-setting select {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* the music switch and its volume slider, in the game menu */
+.music-setting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--font-sm);
+}
+
+.music-setting input[type="range"] {
+  width: 100%;
+  min-height: var(--tap-min);
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.music-volume-value {
+  color: var(--muted);
+}
+
+/* the tab section: a row of icon tabs above the content of the selected tab */
+.tab-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+}
+
+/* flat tabs with an icon and a word; the selected one has an accent line under it */
+.tab {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 40px;
+  margin-bottom: -1px; /* the selected line covers the row's own line */
+  padding: 0;
+  font-size: var(--font-xl);
+  white-space: nowrap;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+}
+
+.tab .icon {
+  width: 1.3rem;
+  height: 1.3rem;
+  color: var(--accent-soft);
+}
+
+.tab span {
+  font-size: var(--font-md);
+  font-weight: bold;
+}
+
+/* narrow phones: keep "Combat Log" on one line */
+@media (max-width: 400px) {
+  .tab span {
+    font-size: var(--font-sm);
+  }
+
+  .tab .icon {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+}
+
+.tab[aria-selected="true"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+@media (hover: hover) {
+  .tab[aria-selected="false"]:hover {
+    color: var(--text);
+    border-bottom-color: var(--border);
+  }
+}
+
+/* the only part of the stage screen that scrolls */
+.tab-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* the combat log fills the tab and scrolls inside itself */
+.tab-body .log {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+/* the enemy tab: one card with the picture on top, the round, stage and rule over its corners,
+   and the name, HP numbers and HP meter under it */
+
+/* The card takes all the height the tab has; the picture inside takes what the text under it
+   leaves and shrinks first on a short screen. */
+.enemy-view {
+  flex: 1;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+
+/* The drawing is placed over the whole box so it always has a definite size, and it is cropped
+   to fill it. */
+.enemy-image {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  color: var(--muted);
+  background: var(--bg);
+}
+
+.enemy-art {
+  position: absolute;
+  inset: 0;
+}
+
+.enemy-art > svg,
+.enemy-art > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.enemy-art > img {
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.enemy-badges {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  left: var(--space-2);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.enemy-badge {
+  padding: 2px var(--space-2);
+  font-size: var(--font-xs);
+  font-weight: bold;
+  line-height: 1.3;
+  color: #fff;
+  background: rgb(0 0 0 / 0.6);
+  border-radius: var(--radius);
+}
+
+.enemy-badge-round {
+  flex: none;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* a stage rule stands out from the plain "No stage rule" */
+.enemy-badge-rule {
+  max-width: 60%;
+  color: var(--warn-text);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+}
+
+.enemy-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+
+.enemy-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.enemy-name {
+  font-family: var(--serif);
+  font-size: var(--font-title);
+  font-weight: bold;
+  line-height: 1.1;
+}
+
+.enemy-hp {
+  font-size: var(--font-lg);
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* the HP meter: a rounded bar, green for the HP that is left. The cast animation sets its value. */
+.enemy-info .damage-meter {
+  margin: 0;
+}
+
+.enemy-info .damage-meter meter {
+  display: block;
+  width: 100%;
+  height: 12px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--border);
+  border: 0;
+  border-radius: var(--radius-pill);
+}
+
+.damage-meter meter::-webkit-meter-bar {
+  height: 12px;
+  background: var(--border);
+  border: 0;
+  border-radius: var(--radius-pill);
+}
+
+.damage-meter meter::-webkit-meter-optimum-value,
+.damage-meter meter::-webkit-meter-suboptimum-value,
+.damage-meter meter::-webkit-meter-even-less-good-value {
+  background: var(--win);
+  border-radius: var(--radius-pill);
+}
+
+.damage-meter meter::-moz-meter-bar {
+  background: var(--win);
+  border-radius: var(--radius-pill);
+}
+
+/* the casts left: one filled circle each */
+.cast-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.cast-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.cast-pip {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: var(--accent-soft);
+  border-radius: 50%;
+}
+
+/* the action bar: Finalize Cast, bigger than other buttons for a thumb */
+.projected-card .actions button,
+.stage-actions .actions button,
+.screen-actions .actions button {
+  flex: 1 1 0;
+  min-height: 52px;
+  font-size: var(--font-lg);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The shop's tower progression: a titled panel with the stages of the round and the next round as
+   icons on a horizontal bar. The grey bar runs from the first icon to the last, and the green bar
+   is filled (--fill) up to the last cleared stage. */
+.tower-progress-panel {
+  padding: var(--space-2) var(--space-3);
+}
+
+.tower-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.tower-head h2 {
+  margin: 0;
+  font-size: var(--font-lg);
+}
+
+.tower-progress {
+  --node-size: 2rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* the bar sits behind the icons, at their middle, and starts and ends at the first and last icon */
+.tower-progress::before,
+.tower-progress::after {
+  position: absolute;
+  top: calc(var(--node-size) / 2 - 2px);
+  left: calc(100% / (var(--steps) * 2));
+  height: 4px;
+  border-radius: var(--radius-pill);
+  content: "";
+}
+
+.tower-progress::before {
+  right: calc(100% / (var(--steps) * 2));
+  background: var(--border);
+}
+
+.tower-progress::after {
+  width: calc((100% - 100% / var(--steps)) * var(--fill, 0));
+  background: var(--win);
+}
+
+.tower-step {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--muted);
+  font-size: var(--font-sm);
+  text-align: center;
+}
+
+/* the panel color behind the icon hides the bar where the icon is not solid */
+.tower-node {
+  display: grid;
+  place-items: center;
+  width: var(--node-size);
+  height: var(--node-size);
+  background: var(--panel);
+  border-radius: 50%;
+}
+
+.tower-node .icon {
+  width: 100%;
+  height: 100%;
+}
+
+.tower-step.is-complete {
+  color: var(--text);
+}
+
+.tower-step.is-next {
+  color: var(--text);
+  font-weight: bold;
+}
+
+.tower-step.is-next .tower-node {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.tower-step.is-upcoming .tower-node {
+  opacity: 0.65;
+}
+
+.action-primary {
+  color: var(--bg);
+  background: var(--accent);
+  border: 2px solid var(--accent);
+}
+
+.action-secondary {
+  color: var(--accent);
+  background: var(--bg);
+  border: 2px solid var(--accent);
+}
+
+@media (hover: hover) {
+  .action-primary:not(:disabled):hover {
+    filter: brightness(1.1);
+  }
+
+  .action-secondary:not(:disabled):hover {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+}
+
+/* off: grey with a dashed border, so it does not look like a faded active button */
+.projected-card .actions button:disabled,
+.stage-actions .actions button:disabled,
+.screen-actions .actions button:disabled {
+  color: var(--muted);
+  background: var(--panel);
+  border: 2px dashed var(--border);
+  opacity: 1;
+}
+
+.projected-card .actions button:active:not(:disabled),
+.stage-actions .actions button:active:not(:disabled),
+.screen-actions .actions button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* the pick and shop screens */
+.title-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* an offer or a card shown in a list */
+.pending-card {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+}
+
+/* the popup over the screen (the starting decks ask before the run begins) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20; /* above the player panel's menu */
+  display: grid;
+  place-items: center;
+  padding: calc(var(--space-4) + var(--safe-top)) calc(var(--space-4) + var(--safe-right))
+    calc(var(--space-4) + var(--safe-bottom)) calc(var(--space-4) + var(--safe-left));
+  background: rgb(0 0 0 / 0.55);
+}
+
+.modal {
+  width: min(100%, 360px);
+  max-height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-raised);
+}
+
+.modal h2 {
+  margin: 0;
+  font-size: var(--font-lg);
+}
+
+.modal .pending-card {
+  margin-top: 0;
+}
+
+.modal-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.modal-actions button {
+  flex: 1 1 0;
+  min-height: 52px;
+  font-size: var(--font-lg);
+}
+
+/* the stage screen after the run is lost */
+.lost-panel {
+  border-color: var(--lose);
+}
+
+.lost-panel h2 {
+  color: var(--lose);
+}
+
+/* The cast animation, drawn over the enemy picture: the running damage total as a big number,
+   what changed it, and a hint that a tap skips. Each step renders it again, which restarts the
+   pop. When the enemy is hit, the picture shakes. */
+.cast-readout {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  overflow: hidden;
+  text-align: center;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  border-radius: inherit;
+}
+
+.cast-total {
+  font-size: var(--font-display);
+  font-weight: bold;
+  line-height: 1;
+  color: var(--accent);
+  animation: cast-pop 260ms ease-out;
+}
+
+.cast-step {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--font-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.cast-skip {
+  font-size: var(--font-xs);
+  color: var(--muted);
+}
+
+.enemy-image.hit .enemy-art {
+  animation: enemy-shake 300ms linear;
+}
+
+@keyframes cast-pop {
+  from {
+    opacity: 0.2;
+    transform: scale(0.6);
+  }
+
+  60% {
+    transform: scale(1.15);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes stat-pop {
+  0% {
+    transform: scale(1);
+  }
+
+  40% {
+    transform: scale(1.6);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes enemy-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  20% {
+    transform: translateX(-6px);
+  }
+
+  40% {
+    transform: translateX(6px);
+  }
+
+  60% {
+    transform: translateX(-4px);
+  }
+
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+/* no movement for people who ask for less (the app skips the animation itself in that case) */
+@media (prefers-reduced-motion: reduce) {
+  .cast-total,
+  .number-card.deal,
+  .modifier-card.deal,
+  .enemy-image.hit .enemy-art {
+    animation: none;
+  }
+
+  .projected-card .actions button:active:not(:disabled),
+  .stage-actions .actions button:active:not(:disabled),
+  .screen-actions .actions button:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* The cast panel, top to bottom: the hand's title and the casts left, the five number cards
+   with a modifier card under each, the two decks' counts, a hint, and the projected cast. */
+.cast-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.cast-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--font-md);
+  font-weight: bold;
+}
+
+/* The hand: five columns, each one frame around a number card, the link with its damage and the
+   modifier under it. The card heights follow the screen height, so a short phone gets smaller
+   cards. */
+.hand {
+  position: relative; /* the effect bubble of a selected modifier hangs under it */
+}
+
+.slot-columns {
+  --number-height: clamp(64px, 9dvh, 92px);
+  --card-height: clamp(90px, 12.5dvh, 116px);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.slot-column {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 10px 5px;
+  /* background: var(--panel); */
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  transition:
+    background-color var(--ease-quick),
+    border-color var(--ease-quick);
+  gap: var(--space-2);
+}
+
+/* the column of the selected modifier is lit; the numbers and links of the others are dimmed */
+.slot-column.is-selected {
+  background: var(--accent-wash);
+  border-color: var(--accent);
+}
+
+/* While a cast adds up its damage, the columns glow one after another from left to right (the
+   column just added flares up), and when the damage is totaled they all fade out together. */
+.slot-column.is-lit {
+  position: relative;
+  z-index: 1;
+  background: var(--accent-wash);
+  border-color: var(--accent);
+  box-shadow: 0 0 12px 2px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.slot-column.is-lit .slot-link-chip {
+  color: var(--bg);
+  background: var(--accent);
+}
+
+.slot-column.is-lighting {
+  animation: column-glow-in 320ms ease-out;
+}
+
+@keyframes column-glow-in {
+  from {
+    background: var(--panel);
+    border-color: var(--border);
+    box-shadow: 0 0 0 0 transparent;
+  }
+
+  45% {
+    box-shadow: 0 0 22px 7px color-mix(in srgb, var(--accent) 75%, transparent);
+  }
+}
+
+.slot-column.is-fading {
+  animation: column-glow-out 600ms ease-in forwards;
+}
+
+.slot-column.is-fading .slot-link-chip {
+  animation: chip-glow-out 600ms ease-in forwards;
+}
+
+@keyframes column-glow-out {
+  to {
+    background: var(--panel);
+    border-color: var(--border);
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes chip-glow-out {
+  to {
+    color: var(--accent);
+    background: var(--accent-wash-strong);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot-column.is-lighting,
+  .slot-column.is-fading,
+  .slot-column.is-fading .slot-link-chip {
+    animation: none;
+  }
+}
+
+.slot-column .number-card,
+.slot-column .slot-link {
+  transition: opacity var(--ease-quick);
+}
+
+.slot-column.is-dimmed .number-card,
+.slot-column.is-dimmed .slot-link {
+  opacity: 0.45;
+}
+
+/* the link between a number and its modifier: a line with the slot's damage on it */
+.slot-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+}
+
+.slot-link::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--accent-soft);
+  opacity: 0.6;
+  content: "";
+}
+
+.slot-link-chip {
+  position: relative;
+  min-width: 2.4rem;
+  padding: 0 var(--space-2);
+  font-size: var(--font-xs);
+  font-weight: bold;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  background: var(--accent-wash-strong);
+  border-radius: var(--radius-pill);
+}
+
+.slot-link.is-inactive .slot-link-chip {
+  color: var(--muted);
+  background: var(--accent-wash);
+}
+
+.slot-link.is-sealed .slot-link-chip {
+  color: var(--warn-text);
+  background: var(--warn-bg);
+}
+
+.slot-column.is-selected .slot-link-chip {
+  color: var(--bg);
+  background: var(--accent);
+}
+
+/* what the selected modifier does: a bubble under the hand, with its tip on the selected column */
+.slot-effect {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 5;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-sm);
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-raised);
+  pointer-events: none;
+}
+
+.slot-effect strong {
+  display: block;
+}
+
+.slot-effect::before {
+  position: absolute;
+  top: -6px;
+  left: calc(
+    var(--column) * ((100% - 4 * var(--space-2)) / 5 + var(--space-2)) +
+      (100% - 4 * var(--space-2)) / 10 - 5px
+  );
+  width: 10px;
+  height: 10px;
+  background: var(--panel);
+  border-top: 1px solid var(--accent);
+  border-left: 1px solid var(--accent);
+  transform: rotate(45deg);
+  content: "";
+}
+
+/* a number card: a decorated strip on top and below, and the numeral in an arch. Its frame is the
+   column's. */
+.number-card {
+  height: var(--card-height);
+  display: flex;
+  padding: 0;
+  border-radius: calc(var(--radius-lg) - 3px);
+}
+
+.number-card-inner {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.number-card-top,
+.number-card-bottom,
+.modifier-card-level,
+.modifier-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 18px;
+  font-size: var(--font-xs);
+  font-weight: bold;
+  color: var(--accent-soft);
+  background: var(--accent-wash);
+  border-radius: 0 !important;
+}
+
+.number-card-top .icon,
+.number-card-bottom .icon,
+.modifier-card-foot .icon {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.number-card-arch {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  margin: 0 var(--space-1);
+  background: var(--accent-wash);
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-bottom: 0;
+}
+
+.number-card-value {
+  font-family: var(--serif);
+  font-size: var(--font-xl);
+  font-weight: bold;
+  line-height: 1;
+  color: var(--text);
+}
+
+/* a modifier card, under its number: a level strip, an icon with the name, and a strip with the
+   slot's projected damage. A modifier whose condition does not fire is flat and grey. */
+.modifier-card {
+  height: var(--card-height);
+  min-width: 0;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  font: inherit;
+  text-align: center;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 4px var(--border);
+}
+
+.modifier-card-level {
+  color: var(--text);
+}
+
+.modifier-card-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-1);
+}
+
+.modifier-card-icon {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--accent-soft);
+  background: var(--accent-wash);
+  border-radius: var(--radius-pill) var(--radius-pill) var(--radius) var(--radius);
+}
+
+.modifier-card-icon .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.modifier-card-name {
+  font-size: 0.45rem;
+  font-weight: bold;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+/* A card whose condition fires is lit: filled accent strip and icon on a white face. One whose
+   condition does not fire keeps the same solid card frame (so it still looks like a card that can
+   be picked up and dragged) but is unlit: a flat grey face, with the strip and icon drained of
+   their color. */
+.modifier-card:not(.is-inactive, .is-sealed, .is-empty) {
+  border-color: var(--accent-soft);
+}
+
+.modifier-card:not(.is-inactive, .is-sealed, .is-empty) .modifier-card-level {
+  color: var(--bg);
+  background: var(--accent-soft);
+}
+
+.modifier-card:not(.is-inactive, .is-sealed, .is-empty) .modifier-card-icon {
+  color: var(--bg);
+  background: var(--accent-soft);
+}
+
+.modifier-card.is-inactive,
+.modifier-card.is-empty {
+  color: var(--muted);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--border);
+}
+
+.modifier-card.is-inactive .modifier-card-level,
+.modifier-card.is-inactive .modifier-card-foot,
+.modifier-card.is-inactive .modifier-card-icon {
+  color: var(--muted);
+  background: color-mix(in srgb, var(--muted) 16%, transparent);
+}
+
+/* a sealed slot (a boss rule): dashed, because its modifier does nothing */
+.modifier-card.is-sealed {
+  border-style: dashed;
+  border-color: var(--warn-border);
+}
+
+.modifier-card.selected {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.modifier-card:disabled {
+  opacity: 0.65;
+}
+
+/* Dragging (see drag.ts): the card follows the pointer, so the browser must not scroll or select
+   from it. The held card is lifted above the screen and ignores the pointer, so what is under it
+   can be found; the column it would swap with is outlined, and all columns show they can take it. */
+.modifier-card {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.modifier-card:disabled {
+  cursor: not-allowed;
+}
+
+.modifier-card.dragging {
+  position: relative;
+  z-index: 30;
+  box-shadow: var(--shadow-raised);
+  cursor: grabbing;
+  opacity: 0.95;
+  pointer-events: none;
+  transition: none;
+}
+
+.hand.is-dragging .slot-column:not(.is-drop-target) {
+  border-style: dashed;
+}
+
+.slot-column.is-drop-target {
+  background: var(--accent-wash);
+  border-style: solid;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+/* A new hand is dealt: each card drops or rises into place, the number cards first (the delay
+   follows the card's place in the order of the deal) and then the modifier cards. The cards wait
+   hidden until their turn (backwards), and afterwards go back to their normal style. */
+.number-card.deal,
+.modifier-card.deal {
+  animation: card-deal-down 320ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  animation-delay: calc(var(--deal-index, 0) * 80ms);
+}
+
+.modifier-card.deal {
+  animation-name: card-deal-up;
+}
+
+@keyframes card-deal-down {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) rotate(-5deg) scale(0.85);
+  }
+}
+
+@keyframes card-deal-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px) rotate(5deg) scale(0.85);
+  }
+}
+
+/* the link under a number fades in with its modifier */
+.slot-link.deal {
+  animation: card-deal-fade 320ms ease-out backwards;
+  animation-delay: calc(var(--deal-index, 0) * 80ms);
+}
+
+@keyframes card-deal-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .number-card.deal,
+  .modifier-card.deal,
+  .slot-link.deal {
+    animation: none;
+  }
+}
+
+/* the two decks' counts: the draw pile as a filled tile, the discard pile as a dashed one */
+.deck-counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.deck-count {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.deck-count-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-sm);
+  font-weight: bold;
+}
+
+.pile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.pile-box {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  font-size: var(--font-lg);
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  border-radius: calc(var(--radius) + 2px);
+}
+
+.pile-label {
+  font-size: var(--font-xs);
+  color: var(--muted);
+}
+
+/* the number deck's draw pile is a light tile with a purple outline, the modifier deck's is solid
+   purple, and the discard piles are dashed and empty-looking */
+.deck-count-numbers .pile-draw {
+  color: var(--accent);
+  background: var(--bg);
+  border: 2px solid var(--accent-soft);
+}
+
+.deck-count-modifiers .pile-draw {
+  color: var(--bg);
+  background: var(--accent-soft);
+  border: 2px solid var(--accent-soft);
+}
+
+.pile-discard {
+  color: var(--text);
+  background: transparent;
+  border: 2px dashed color-mix(in srgb, var(--muted) 45%, transparent);
+}
+
+/* the projected cast: the title with the breakdown chip, the total, and Finalize Cast */
+.projected-card {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+}
+
+.projected-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.projected-info {
+  min-width: 0;
+}
+
+.projected-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.projected-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: var(--font-lg);
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--text);
+}
+
+.projected-chip {
+  padding: 2px var(--space-2);
+  font-size: var(--font-sm);
+  font-weight: bold;
+  color: var(--accent);
+  background: var(--accent-wash-strong);
+  border-radius: var(--radius);
+}
+
+.projected-note {
+  margin-top: var(--space-1);
+  font-size: var(--font-sm);
+  color: var(--muted);
+}
+
+.cast-projected {
+  flex: none;
+  font-size: var(--font-title);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.projected-card .actions {
+  margin-top: var(--space-2);
+}
+
+.projected-card .actions button {
+  min-height: 48px;
+}
+
+/* the Decks tab and the shop's Decks tab: both decks as cards */
+.deck-group {
+  margin-top: var(--space-2);
+}
+
+.deck-group h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.deck-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.deck-row {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+@media (hover: hover) {
+  .modifier-card:not(:disabled):hover {
+    border-color: var(--accent);
+  }
+}
+
+/* the number deck: one number card per value, in the same frame and proportions as the cast
+   hand's, with the number of copies under it */
+.deck-numbers,
+.deck-modifiers {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.deck-numbers {
+  --number-height: 5rem;
+  grid-template-columns: repeat(auto-fill, 4rem);
+  justify-content: start;
+}
+
+.deck-number {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 3px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.deck-badge {
+  margin: var(--space-1) auto 1px;
+  min-width: 2.4rem;
+  padding: 0 var(--space-2);
+  font-size: var(--font-xs);
+  font-weight: bold;
+  line-height: 18px;
+  text-align: center;
+  color: var(--accent);
+  background: var(--accent-wash-strong);
+  border-radius: var(--radius-pill);
+}
+
+/* the modifier deck: one row for each owned instance, a card on the left in the style of the
+   hand's modifier cards (level, icon, sparkle) and its name and effect on the right */
+.deck-modifiers {
+  grid-template-columns: 1fr;
+}
+
+.deck-modifier {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 3px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.deck-modifier-card {
+  flex: none;
+  width: 3.75rem;
+  height: 5rem;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  text-align: center;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 4px var(--border);
+}
+
+.deck-modifier-card .modifier-card-level {
+  color: var(--text);
+}
+
+.deck-modifier-art {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+
+.deck-modifier-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: var(--space-2);
+}
+
+.deck-modifier-name {
+  font-size: var(--font-md);
+  font-weight: bold;
+}
+
+.deck-modifier-text {
+  font-size: var(--font-sm);
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+/* the shop's title row: the title, and the gold on the other side */
+.shop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.shop-head h2 {
+  margin: 0;
+}
+
+/* On a short screen the cast panel gives its space to the enemy tab: the note under the projected
+   cast goes, but the cards, the deck counts, the projected total and Finalize all stay. */
+@media (max-height: 800px) {
+  .projected-note {
+    display: none;
+  }
+}

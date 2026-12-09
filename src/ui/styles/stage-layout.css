@@ -1,0 +1,96 @@
+/* Every screen fits the screen, so the page itself never scrolls.
+   app.ts puts the fit-screen class on #app. Each screen is a grid: a fixed top, a middle that
+   scrolls inside itself, and the buttons pinned at the bottom. On the stage screen the middle
+   is the selected tab's content (.tab-body) and the cast panel sits under it; on the pick and
+   shop screens it is .screen-body. */
+
+#app.fit-screen {
+  height: 100vh; /* fallback for browsers without dynamic viewport units */
+  height: 100dvh; /* the visible height, even while a phone's address bar shows */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  /* background: radial-gradient(
+    circle at 50% 18%, 
+    rgba(235, 94, 40, 0.18) 0%, 
+    rgba(15, 12, 29, 0.85) 45%, 
+    #0a0812 100%
+  ),
+  linear-gradient(180deg, #0d0a17 0%, #08060e 100%);
+  background-color: #08060e; */
+}
+
+#app.fit-screen > .game {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* the top of a screen is its player panel (with the menu), and on some screens more under it */
+.stage-top,
+.screen-top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.stage-screen {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  /* the player panel, the tab section, the cast panel; New game, once the run is lost, takes an
+     implicit row of its own under them */
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+
+/* the log and decks tabs hide the cast panel, so there is no third row */
+.stage-screen.no-cast {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+/* the pick and shop screens: top, scrolling body, and optional pinned buttons */
+.screen {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+
+.stage-screen > *,
+.screen > * {
+  min-width: 0;
+}
+
+/* the grid gap spaces the regions, so panels do not add their own top margin here */
+.stage-screen .panel,
+.stage-screen .actions,
+.stage-screen .log,
+.screen .panel,
+.screen .actions {
+  margin-top: 0;
+}
+
+.stage-cast {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* the part of a pick or shop screen that scrolls */
+.screen-body {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* the stage's deck list has the same look when it appears in a scrolling body */
+.screen-body > .panel {
+  flex: none;
+}

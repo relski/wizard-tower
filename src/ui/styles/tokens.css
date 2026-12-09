@@ -1,0 +1,555 @@
+/* Design tokens: colors, type, spacing, shape and motion. Styles use these instead of raw values. */
+
+:root {
+  /* colors */
+  --text: #1f2933;
+  --muted: #6b7280;
+  --bg: #ffffff;
+  --panel: #f3f4f6;
+  --border: #d1d5db;
+  --accent: #eb6425;
+  --win: #15803d;
+  --lose: #b91c1c;
+  --number-value-bg: #dbeafe;
+  --number-value-border: #3b82f6;
+  --number-value-text: #1e3a8a;
+
+  /* a warning, for example the boss rule badge */
+  --warn-bg: #fef3c7;
+  --warn-text: #92400e;
+  --warn-border: #f59e0b;
+
+  /* one color per element, matching the card ids in data/cards/elements.ts */
+  --element-fire: #FF713D;
+  --element-ice: #48BDEB;
+  --element-lightning: #B18AFF;
+  --element-earth: #83A85A;
+
+  /* the badge on a modifier card */
+  --type-modifier: #0f766e;
+
+  /* the gold coin icon */
+  --gold: #d4a017;
+
+  /* type scale (the page text is 16px) */
+  --font-xs: 11px;
+  --font-sm: 13px;
+  --font-md: 14px;
+  --font-lg: 18px;
+  --font-xl: 22px;
+  --font-title: 24px;
+  --font-display: 40px;
+
+  /* spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 48px;
+  --space-7: 96px;
+
+  /* shape and size */
+  --radius: 6px;
+  --radius-lg: 14px; /* the larger cards: the enemy card, the number and modifier cards */
+  --radius-pill: 999px;
+  --tap-min: 44px; /* smallest comfortable touch target */
+  --shadow-raised: 0 4px 12px rgb(0 0 0 / 0.25); /* for things that float, like the menu */
+
+  /* a card button's tint when the pointer is over it, and its keyboard focus ring */
+  --hover-tint: color-mix(in srgb, var(--accent) 7%, var(--bg));
+  --focus-ring: 2px solid var(--accent);
+
+  /* a softer accent for filled circles and tiles, and a faint accent wash for card strips */
+  --accent-soft: color-mix(in srgb, var(--accent) 72%, var(--bg));
+  --accent-wash: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  --accent-wash-strong: color-mix(in srgb, var(--accent) 24%, var(--bg));
+
+  /* the serif of the title, the enemy's name and the numerals on the number cards */
+  --serif: "Times New Roman", Times, serif;
+
+  /* motion */
+  --ease-quick: 120ms ease-out;
+
+  /* the screen edges a notch or a home bar can cover (0 on most screens) */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
+  --sans: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #e5e7eb;
+    --muted: #9ca3af;
+    --bg: #16171d;
+    --panel: #1f2028;
+    --border: #2e303a;
+    --accent: #2563eb;
+    --win: #4ade80;
+    --lose: #f87171;
+    --number-value-bg: #1e1e1e;
+    --number-value-border: #ffe386;
+    --number-value-text: #ffe386;
+
+    --warn-bg: #3b2a0a;
+    --warn-text: #fcd34d;
+    --warn-border: #f59e0b;
+
+    --element-fire: #FF713D;
+    --element-ice: #48BDEB;
+    --element-lightning: #B18AFF;
+    --element-earth: #83A85A;
+
+    --type-modifier: #2dd4bf;
+
+    --gold: #fbbf24;
+
+    --shadow-raised: 0 4px 12px rgb(0 0 0 / 0.5);
+  }
+}
+
+/* Design palettes: each palette has explicit light and dark variants. */
+
+[data-theme="embercast-light"] {
+  --text: #201c01;
+  --muted: #53433b;
+  --bg: #fff9eb;
+  --panel: #f9eebf;
+  --border: #d9c2b6;
+  --accent: #8d4a1d;
+}
+
+[data-theme="embercast-dark"] {
+  --text: #f5f3ee;
+  --muted: #c7c2b8;
+  --bg: #0a0a0d;
+  --panel: #1b1b22;
+  --border: #3e3d45;
+  --accent: #ffb68b;
+}
+
+[data-theme="rustic-mystic-light"] {
+  --text: #1f150b;
+  --muted: #4a3a28;
+  --bg: #f5ecd7;
+  --panel: #eadac0;
+  --border: #bfa98a;
+  --accent: #8c2d19;
+}
+
+[data-theme="rustic-mystic-dark"] {
+  --text: #f4ead5;
+  --muted: #cbbba0;
+  --bg: #0b0908;
+  --panel: #191512;
+  --border: #473a2e;
+  --accent: #f5ad73;
+}
+
+[data-theme="astral-cobalt-light"] {
+  --text: #141926;
+  --muted: #3e465c;
+  --bg: #f4f6fa;
+  --panel: #e2e8f4;
+  --border: #c5cfe0;
+  --accent: #1d4ed8;
+}
+
+[data-theme="astral-cobalt-dark"] {
+  --text: #eef2f9;
+  --muted: #b8c3d9;
+  --bg: #070910;
+  --panel: #182032;
+  --border: #343e54;
+  --accent: #8ab4ff;
+}
+
+[data-theme="verdant-alchemist-light"] {
+  --text: #131d15;
+  --muted: #3b4a3e;
+  --bg: #f3f7f3;
+  --panel: #e1ebe2;
+  --border: #c1d1c3;
+  --accent: #166534;
+}
+
+[data-theme="verdant-alchemist-dark"] {
+  --text: #edf5ee;
+  --muted: #b4c7b7;
+  --bg: #070b08;
+  --panel: #151f18;
+  --border: #314235;
+  --accent: #6ee7b7;
+}
+
+[data-theme="palette-01-enchanted-forest-light"] {
+  --text: #15201b;
+  --muted: #2a3b32;
+  --bg: #f3f5f1;
+  --panel: #e1e5e1;
+  --border: #c4cbc5;
+  --accent: #2f483b;
+}
+
+[data-theme="palette-01-enchanted-forest-dark"] {
+  --text: #fafaf9;
+  --muted: #e5e7e4;
+  --bg: #090d0a;
+  --panel: #0f1611;
+  --border: #16211b;
+  --accent: #9ba7a1;
+}
+
+[data-theme="palette-02-moonlit-night-light"] {
+  --text: #101426;
+  --muted: #232842;
+  --bg: #f2f4f9;
+  --panel: #dfe2ea;
+  --border: #c1c4d1;
+  --accent: #242c54;
+}
+
+[data-theme="palette-02-moonlit-night-dark"] {
+  --text: #f9fafc;
+  --muted: #e5e6e9;
+  --bg: #070912;
+  --panel: #0b0e1c;
+  --border: #111528;
+  --accent: #969aad;
+}
+
+[data-theme="palette-03-mystic-autumn-light"] {
+  --text: #300d0d;
+  --muted: #511f1f;
+  --bg: #f8f1ea;
+  --panel: #ebded8;
+  --border: #d6beb9;
+  --accent: #6b1d1d;
+}
+
+[data-theme="palette-03-mystic-autumn-dark"] {
+  --text: #fcf9f6;
+  --muted: #e9e4e0;
+  --bg: #0f0907;
+  --panel: #1d0c0a;
+  --border: #2e100e;
+  --accent: #b89393;
+}
+
+[data-theme="palette-04-ice-queen-light"] {
+  --text: #0e2732;
+  --muted: #204455;
+  --bg: #f2f6f9;
+  --panel: #dfe8ed;
+  --border: #bfd0d8;
+  --accent: #1f5770;
+}
+
+[data-theme="palette-04-ice-queen-dark"] {
+  --text: #f9fbfc;
+  --muted: #e5e7e9;
+  --bg: #080d11;
+  --panel: #0b181f;
+  --border: #102631;
+  --accent: #93aeba;
+}
+
+[data-theme="palette-05-dragons-flame-light"] {
+  --text: #401010;
+  --muted: #692323;
+  --bg: #faf2ec;
+  --panel: #f0dfda;
+  --border: #e0c1bc;
+  --accent: #8f2424;
+}
+
+[data-theme="palette-05-dragons-flame-dark"] {
+  --text: #fdf9f6;
+  --muted: #eae5e1;
+  --bg: #100807;
+  --panel: #230c0b;
+  --border: #3b1211;
+  --accent: #c99696;
+}
+
+[data-theme="palette-06-celestial-dream-light"] {
+  --text: #1b112d;
+  --muted: #34254c;
+  --bg: #f7f2f8;
+  --panel: #e6e0eb;
+  --border: #cac1d4;
+  --accent: #3d2663;
+}
+
+[data-theme="palette-06-celestial-dream-dark"] {
+  --text: #fbf9fc;
+  --muted: #e8e5e9;
+  --bg: #0b0712;
+  --panel: #120c1e;
+  --border: #1c122e;
+  --accent: #a297b4;
+}
+
+[data-theme="palette-07-golden-kingdom-light"] {
+  --text: #37260a;
+  --muted: #5b421a;
+  --bg: #faf5e8;
+  --panel: #eee7d5;
+  --border: #dbceb6;
+  --accent: #795316;
+}
+
+[data-theme="palette-07-golden-kingdom-dark"] {
+  --text: #fdfaf5;
+  --muted: #eae7de;
+  --bg: #0f0c06;
+  --panel: #1f1708;
+  --border: #33240b;
+  --accent: #bfad8f;
+}
+
+[data-theme="palette-08-oceans-whisper-light"] {
+  --text: #07292e;
+  --muted: #16484e;
+  --bg: #f0f7f7;
+  --panel: #dce9ea;
+  --border: #bad2d4;
+  --accent: #0f5c66;
+}
+
+[data-theme="palette-08-oceans-whisper-dark"] {
+  --text: #f8fbfb;
+  --muted: #e3e8e8;
+  --bg: #060e10;
+  --panel: #071a1d;
+  --border: #09292d;
+  --accent: #8cb1b6;
+}
+
+[data-theme="palette-09-forgotten-ruins-light"] {
+  --text: #23211f;
+  --muted: #3e3b38;
+  --bg: #f5f3f0;
+  --panel: #e6e4e1;
+  --border: #cdcac7;
+  --accent: #4d4944;
+}
+
+[data-theme="palette-09-forgotten-ruins-dark"] {
+  --text: #fafaf8;
+  --muted: #e7e5e3;
+  --bg: #0c0b0a;
+  --panel: #161413;
+  --border: #22201e;
+  --accent: #aaa8a5;
+}
+
+[data-theme="palette-10-fairy-blossom-light"] {
+  --text: #432026;
+  --muted: #6c3943;
+  --bg: #fbf3f4;
+  --panel: #f2e3e6;
+  --border: #e2c9ce;
+  --accent: #934554;
+}
+
+[data-theme="palette-10-fairy-blossom-dark"] {
+  --text: #fdfafa;
+  --muted: #ebe5e6;
+  --bg: #10090b;
+  --panel: #241216;
+  --border: #3d1e24;
+  --accent: #cca6ad;
+}
+
+[data-theme="palette-11-dark-fantasy-light"] {
+  --text: #1e1423;
+  --muted: #37283e;
+  --bg: #f4f1f6;
+  --panel: #e4dfe7;
+  --border: #c9c2cd;
+  --accent: #422c4d;
+}
+
+[data-theme="palette-11-dark-fantasy-dark"] {
+  --text: #faf9fb;
+  --muted: #e6e4e7;
+  --bg: #0a070d;
+  --panel: #120d17;
+  --border: #1d1423;
+  --accent: #a49aaa;
+}
+
+[data-theme="palette-12-sunset-kingdom-light"] {
+  --text: #471b10;
+  --muted: #733223;
+  --bg: #fbf2ec;
+  --panel: #f3e2da;
+  --border: #e5c6bc;
+  --accent: #9c3a24;
+}
+
+[data-theme="palette-12-sunset-kingdom-dark"] {
+  --text: #fdf9f6;
+  --muted: #ebe5e1;
+  --bg: #100907;
+  --panel: #25100b;
+  --border: #401a11;
+  --accent: #d0a196;
+}
+
+[data-theme="palette-13-ethereal-magic-light"] {
+  --text: #182c2f;
+  --muted: #2e4b50;
+  --bg: #f2f6f6;
+  --panel: #e1e9e9;
+  --border: #c5d2d4;
+  --accent: #356169;
+}
+
+[data-theme="palette-13-ethereal-magic-dark"] {
+  --text: #f9fbfb;
+  --muted: #e5e7e7;
+  --bg: #070d0e;
+  --panel: #0e1a1c;
+  --border: #172a2d;
+  --accent: #9eb3b7;
+}
+
+[data-theme="palette-14-witchs-cottage-light"] {
+  --text: #192113;
+  --muted: #303c28;
+  --bg: #f4f4ee;
+  --panel: #e3e5dc;
+  --border: #c7cbbf;
+  --accent: #374a2b;
+}
+
+[data-theme="palette-14-witchs-cottage-dark"] {
+  --text: #fafaf7;
+  --muted: #e6e6e2;
+  --bg: #0a0c08;
+  --panel: #11150d;
+  --border: #192114;
+  --accent: #9fa899;
+}
+
+[data-theme="palette-15-starlit-sky-light"] {
+  --text: #0d142a;
+  --muted: #1f2849;
+  --bg: #f2f4fa;
+  --panel: #dfe2ec;
+  --border: #bfc4d5;
+  --accent: #1d2c5e;
+}
+
+[data-theme="palette-15-starlit-sky-dark"] {
+  --text: #f9fafd;
+  --muted: #e5e6ea;
+  --bg: #060812;
+  --panel: #090d1d;
+  --border: #0e142c;
+  --accent: #939ab2;
+}
+
+[data-theme="palette-16-rose-princess-light"] {
+  --text: #3e131f;
+  --muted: #662839;
+  --bg: #fbf2f5;
+  --panel: #f1e0e5;
+  --border: #e0c2cb;
+  --accent: #8a2b45;
+}
+
+[data-theme="palette-16-rose-princess-dark"] {
+  --text: #fdf9fa;
+  --muted: #ebe5e7;
+  --bg: #10080b;
+  --panel: #220d14;
+  --border: #39141f;
+  --accent: #c799a6;
+}
+
+[data-theme="palette-17-shadow-and-light-light"] {
+  --text: #171b22;
+  --muted: #2d343d;
+  --bg: #f4f4f5;
+  --panel: #e3e4e6;
+  --border: #c6c8cc;
+  --accent: #333d4b;
+}
+
+[data-theme="palette-17-shadow-and-light-dark"] {
+  --text: #fafafa;
+  --muted: #e6e6e7;
+  --bg: #090b0e;
+  --panel: #0f1217;
+  --border: #171c23;
+  --accent: #9da2a9;
+}
+
+[data-theme="palette-18-crystal-cavern-light"] {
+  --text: #06242a;
+  --muted: #153f49;
+  --bg: #f0f6f8;
+  --panel: #dce7ea;
+  --border: #baced3;
+  --accent: #0e4f5e;
+}
+
+[data-theme="palette-18-crystal-cavern-dark"] {
+  --text: #f8fbfc;
+  --muted: #e3e7e9;
+  --bg: #060d10;
+  --panel: #07171c;
+  --border: #09232b;
+  --accent: #8babb2;
+}
+
+[data-theme="palette-19-spirit-of-nature-light"] {
+  --text: #192014;
+  --muted: #303a28;
+  --bg: #f4f5ee;
+  --panel: #e3e5dd;
+  --border: #c7cbbf;
+  --accent: #38472c;
+}
+
+[data-theme="palette-19-spirit-of-nature-dark"] {
+  --text: #fafaf7;
+  --muted: #e6e7e2;
+  --bg: #090b07;
+  --panel: #10140d;
+  --border: #191f14;
+  --accent: #9fa79a;
+}
+
+[data-theme="palette-20-arcane-power-light"] {
+  --text: #210d2a;
+  --muted: #3c1e49;
+  --bg: #f6f0f8;
+  --panel: #e7ddea;
+  --border: #cdbdd3;
+  --accent: #4a1c5e;
+}
+
+[data-theme="palette-20-arcane-power-dark"] {
+  --text: #fbf8fc;
+  --muted: #e7e3e9;
+  --bg: #0c0610;
+  --panel: #15091c;
+  --border: #210d2b;
+  --accent: #a892b2;
+}
+
+/* The soft accent of the filled circles and tiles: the theme's accent made lighter and a little
+   more vivid, which keeps its hue (mixing it with the background makes it grey). Browsers without
+   relative colors keep the mix above. */
+@supports (color: oklch(from red min(calc(l + 0.17), 0.7) c h)) {
+  :root {
+    --accent-soft: oklch(from var(--accent) min(calc(l + 0.17), 0.7) calc(c * 1.1) h);
+  }
+}
