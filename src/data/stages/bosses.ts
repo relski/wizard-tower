@@ -10,6 +10,20 @@ export const BOSS_RULES = [
   { kind: "regeneration", heal: 30 },
   { kind: "halfFirstCast" },
   { kind: "sealedSlot", slot: 0 },
+  { kind: "reflection", damagePerDuplicate: 5 },
+  { kind: "fortified", reductionPercent: 10 },
+  { kind: "disruption" },
+  { kind: "enrage", increasePerCastPercent: 10, maxResistancePercent: 50 },
+  { kind: "evenHalved" },
+  { kind: "shadowVeil" },
+  { kind: "ancientWard", slot: 0 },
+  { kind: "chaos", numberReduction: 2 },
+  { kind: "lastStand", hpThresholdPercent: 50, damageReductionPercent: 50 },
+  { kind: "bloodPact", healPerActiveModifier: 10 },
+  { kind: "arcaneBarrier", elementReductionPercent: 50 },
+  { kind: "unstableMagic", bonusEvery: 3, bonusMultiplier: 2, penaltyMultiplier: 0.75 },
+  { kind: "punishment", uniqueBonus: 5, repeatedPenalty: 5 },
+  { kind: "ironWill", maxMultiplier: 1.5 },
 ] as const satisfies readonly StageRule[];
 
 // The bosses have the same numbers for now: what sets the fights apart is the rolled rule, and

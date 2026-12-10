@@ -49,7 +49,8 @@ function numberCard(stage: StageState, slot: number, dealIndex: number | null): 
 }
 
 // The modifier under a number card, with its level, icon and name. A card whose condition does
-// not fire is greyed out. With no modifier selected a tap selects the card; with one selected a
+// not fire is greyed out, except a chance card in a preview (its chance is left out, so it is not
+// known to be inactive). With no modifier selected a tap selects the card; with one selected a
 // tap on another card swaps the two (the slot tap of the store). The slot's damage is on the link
 // above the card, and in its label for screen readers.
 function modifierCard(
@@ -74,9 +75,23 @@ function modifierCard(
   const swaps = selected !== null && !isSelected;
 
   const stateClass =
-    result === undefined ? "" : result.sealed ? " is-sealed" : result.active ? "" : " is-inactive";
+    result === undefined
+      ? ""
+      : result.sealed
+        ? " is-sealed"
+        : result.active || result.pending
+          ? ""
+          : " is-inactive";
   const stateText =
-    result === undefined ? "" : result.sealed ? ", sealed" : result.active ? "" : ", not active";
+    result === undefined
+      ? ""
+      : result.sealed
+        ? ", sealed"
+        : result.pending
+          ? ", chance effect not included"
+          : result.active
+            ? ""
+            : ", not active";
   const damageText = result === undefined ? "" : `, ${result.damage} damage`;
   const action = swaps
     ? `data-action="assign-slot" data-slot="${slot}"`
@@ -102,7 +117,13 @@ function modifierCard(
 function slotLink(preview: CastPreview | null, slot: number, dealIndex: number | null): string {
   const result = preview?.slots[slot];
   const stateClass =
-    result === undefined ? "" : result.sealed ? " is-sealed" : result.active ? "" : " is-inactive";
+    result === undefined
+      ? ""
+      : result.sealed
+        ? " is-sealed"
+        : result.active || result.pending
+          ? ""
+          : " is-inactive";
   const deal = dealAttributes(dealIndex);
 
   return `<span class="slot-link${stateClass}${deal.className}"${deal.style} aria-hidden="true"><span class="slot-link-chip">↓ ${result === undefined ? "" : result.damage}</span></span>`;
@@ -147,8 +168,8 @@ function slotColumn(
       </div>`;
 }
 
-// What the selected modifier does, in a bubble under the hand (over the deck counts) with its
-// tip pointing at the selected column. It is the way to inspect a card.
+// What the selected modifier does, in a bubble under the hand with its tip pointing at the
+// selected column. It is the way to inspect a card.
 function slotEffect(stage: StageState, selected: number | null, canTap: boolean): string {
   const instance = selected === null ? undefined : stage.modifiers[selected];
 
@@ -170,17 +191,6 @@ function slotEffect(stage: StageState, selected: number | null, canTap: boolean)
       <div class="slot-effect" style="--column: ${slot}" role="status">
         <strong>${escapeHtml(name)} · Lv ${instance.level}</strong>
         ${escapeHtml(effect)}
-      </div>`;
-}
-
-// A deck's draw and discard counts: the draw pile as a filled box and the discard pile as a
-// dashed one.
-function pileCounts(label: string, kind: "numbers" | "modifiers", draw: number, discard: number): string {
-  return `
-      <div class="deck-count deck-count-${kind}" role="group" aria-label="${label}: ${draw} to draw, ${discard} discarded">
-        <span class="deck-count-name">${label}</span>
-        <span class="pile"><span class="pile-box pile-draw">${draw}</span><span class="pile-label">Draw</span></span>
-        <span class="pile"><span class="pile-box pile-discard">${discard}</span><span class="pile-label">Disc</span></span>
       </div>`;
 }
 
@@ -226,9 +236,8 @@ function projectedCard(
 }
 
 // The cast panel, top to bottom: the hand's title and the casts left, the five fixed number cards
-// with a modifier card under each, both decks' draw and discard counts, and the projected cast
-// with the Finalize Cast button. Tapping a modifier selects it; tapping another one swaps
-// the two, which is the store's assignModifier.
+// with a modifier card under each, and the projected cast with the Finalize Cast button. Tapping a
+// modifier selects it; tapping another one swaps the two, which is the store's assignModifier.
 export function castPanel(game: Game, stage: StageState, options: CastPanelOptions = {}): string {
   const selected = options.selectedModifier ?? null;
   const ready = stage.status === "ready";
@@ -252,10 +261,6 @@ export function castPanel(game: Game, stage: StageState, options: CastPanelOptio
         ${castMeter(stage.castsRemaining)}
       </div>
       ${hand}
-      <div class="deck-counts">
-        ${pileCounts("Numbers", "numbers", stage.numberDrawPile.length, stage.numberDiscardPile.length)}
-        ${pileCounts("Modifiers", "modifiers", stage.modifierDrawPile.length, stage.modifierDiscardPile.length)}
-      </div>
       ${projectedCard(preview, game.element, options.actions ?? "")}
     </div>`;
 }

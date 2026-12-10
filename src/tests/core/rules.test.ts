@@ -23,13 +23,52 @@ describe("describeRule", () => {
     }
   });
 
-  it("keeps exactly six boss rules", () => {
-    expect(BOSS_RULES).toHaveLength(6);
+  it("uses the correct ordinal in the Unstable Magic text", () => {
+    const text = (bonusEvery: number) =>
+      describeRule({
+        kind: "unstableMagic",
+        bonusEvery,
+        bonusMultiplier: 2,
+        penaltyMultiplier: 0.75,
+      });
+
+    expect(text(1)).toContain("Every 1st cast");
+    expect(text(2)).toContain("Every 2nd cast");
+    expect(text(3)).toContain("Every 3rd cast");
+    expect(text(4)).toContain("Every 4th cast");
+    expect(text(11)).toContain("Every 11th cast");
+    expect(text(21)).toContain("Every 21st cast");
+    expect(text(23)).toContain("Every 23rd cast");
+  });
+
+  it("keeps all twenty boss rules", () => {
+    expect(BOSS_RULES).toHaveLength(20);
 
     const kinds = new Set<StageRule["kind"]>(BOSS_RULES.map((rule) => rule.kind));
 
     expect(kinds).toEqual(
-      new Set(["halfValueAbove", "silenceElement", "armor", "regeneration", "halfFirstCast", "sealedSlot"]),
+      new Set([
+        "halfValueAbove",
+        "silenceElement",
+        "armor",
+        "regeneration",
+        "halfFirstCast",
+        "sealedSlot",
+        "reflection",
+        "fortified",
+        "disruption",
+        "enrage",
+        "evenHalved",
+        "shadowVeil",
+        "ancientWard",
+        "chaos",
+        "lastStand",
+        "bloodPact",
+        "arcaneBarrier",
+        "unstableMagic",
+        "punishment",
+        "ironWill",
+      ]),
     );
   });
 });

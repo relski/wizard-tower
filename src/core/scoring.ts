@@ -1,7 +1,9 @@
 import { nextRandom } from "./rng";
 import type {
+  CastOptions,
   CastPreview,
   CastResult,
+  CountUnit,
   ElementDefinition,
   ModifierAction,
   ModifierCondition,
@@ -13,17 +15,17 @@ import type {
   TraceStep,
 } from "./types";
 
+// A modifier changes only the damage of its own slot. What it may read: its own number, the five
+// base numbers of the hand, its position, and the stage and run facts below. It never reads or
+// changes another slot's modifier or damage, so every slot is worked out on its own.
 type ConditionContext = {
+  stage: StageState,
   slot: number,
   effectiveNumber: number,
   baseNumbers: readonly number[],
   previousBaseNumber: number | null,
-  currentDamage: number,
-  previousSlotDamage: number | null,
-  castNumber: number,
   level: ModifierLevel,
-  elementActive: boolean,
-  armorPresent: boolean,
+  gold: number,
 };
 
 type ConditionResult = { fires: boolean, seed: number };
@@ -44,17 +46,81 @@ function actionValue(action: ModifierAction, level: ModifierLevel): number {
 }
 
 function halfValue(number: number, rule: StageRule | null): number {
-  return rule?.kind === "halfValueAbove" && number > rule.threshold
-    ? Math.floor(number / 2)
-    : number;
+  if (rule?.kind === "halfValueAbove" && number > rule.threshold) {
+    return Math.floor(number / 2);
+  }
+
+  if (rule?.kind === "evenHalved" && number % 2 === 0) {
+    return Math.floor(number / 2);
+  }
+
+  return number;
 }
 
 function countOf(numbers: readonly number[], value: number): number {
   return numbers.filter((number) => number === value).length;
 }
 
+// whether the numbers hold `length` consecutive values, in any order
+function hasRun(numbers: readonly number[], length: number): boolean {
+  const values = new Set(numbers);
+
+  for (const value of values) {
+    let run = 1;
+
+    while (run < length && values.has(value + run)) {
+      run += 1;
+    }
+
+    if (run >= length) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 function isElementActive(state: StageState, element: ElementDefinition | null): boolean {
   return element !== null && state.rule?.kind !== "silenceElement";
+}
+
+// the enemy's HP left, from the damage already dealt in this stage
+function remainingHp(stage: StageState): number {
+  return stage.targetHp - stage.totalDamage;
+}
+
+// how many units an "addDamagePer" action counts for this slot
+function countUnit(unit: CountUnit, context: ConditionContext): number {
+  const { stage, slot, baseNumbers } = context;
+
+  switch (unit.kind) {
+    case "handSpread":
+      return Math.max(...baseNumbers) - Math.min(...baseNumbers);
+    case "numbersAtLeast":
+      return baseNumbers.filter((number) => number >= unit.value).length;
+    case "differenceFromPrevious":
+      return context.previousBaseNumber === null
+        ? 0
+        : Math.abs((baseNumbers[slot] ?? 0) - context.previousBaseNumber);
+    case "slotPosition":
+      return slot + 1;
+    case "castsMade":
+      return Math.max(0, stage.castNumber - 1);
+    case "goldPer":
+      return unit.size > 0 ? Math.floor(Math.max(0, context.gold) / unit.size) : 0;
+    case "modifierDeckBelow":
+      return Math.max(
+        0,
+        unit.size -
+          (stage.modifierDrawPile.length + stage.modifierDiscardPile.length + stage.modifiers.length),
+      );
+    case "numberDeckBelow":
+      return Math.max(
+        0,
+        unit.size -
+          (stage.numberDrawPile.length + stage.numberDiscardPile.length + stage.numbers.length),
+      );
+  }
 }
 
 // Decides whether a modifier condition fires. Chance conditions roll the seeded RNG on a real
@@ -90,6 +156,8 @@ function evaluateCondition(
         seed,
         chance: false,
       };
+    case "numberEqualsSlotNumber":
+      return { fires: context.effectiveNumber === context.slot + 1, seed, chance: false };
     case "slot":
       return { fires: context.slot === condition.slot, seed, chance: false };
     case "slotAtLeast":
@@ -100,6 +168,12 @@ function evaluateCondition(
       return { fires: previous !== null && base < previous, seed, chance: false };
     case "numberExactlyOneHigherThanPrevious":
       return { fires: previous !== null && base === previous + 1, seed, chance: false };
+    case "sumWithPreviousEquals":
+      return {
+        fires: previous !== null && base + previous === condition.value,
+        seed,
+        chance: false,
+      };
     case "mirrorMatch": {
       const mirrored = context.baseNumbers[4 - context.slot];
       return {
@@ -108,14 +182,22 @@ function evaluateCondition(
         chance: false,
       };
     }
-    case "damageHigherThanPrevious":
-      return {
-        fires:
-          context.previousSlotDamage !== null &&
-          context.currentDamage > context.previousSlotDamage,
-        seed,
-        chance: false,
-      };
+    case "adjacentSameNumber": {
+      const left = context.baseNumbers[context.slot - 1];
+      const right = context.baseNumbers[context.slot + 1];
+
+      return { fires: left === base || right === base, seed, chance: false };
+    }
+    case "neighborhoodAverageAtLeast": {
+      const group = [
+        context.baseNumbers[context.slot - 1],
+        base,
+        context.baseNumbers[context.slot + 1],
+      ].filter((number): number is number => number !== undefined);
+      const sum = group.reduce((total, number) => total + number, 0);
+
+      return { fires: sum >= condition.value * group.length, seed, chance: false };
+    }
     case "anotherSlotSameNumber":
       return {
         fires: context.baseNumbers.some((number, slot) => slot !== context.slot && number === base),
@@ -146,24 +228,34 @@ function evaluateCondition(
     }
     case "appearsExactlyTwice":
       return { fires: countOf(context.baseNumbers, base) === 2, seed, chance: false };
-    case "appearsAtLeast":
-      return { fires: countOf(context.baseNumbers, base) >= condition.count, seed, chance: false };
     case "allNumbersDifferent":
       return {
         fires: new Set(context.baseNumbers).size === context.baseNumbers.length,
         seed,
         chance: false,
       };
+    case "handHasRun":
+      return { fires: hasRun(context.baseNumbers, condition.length), seed, chance: false };
     case "numberAboveAverage":
       return { fires: base > average, seed, chance: false };
     case "everyNthCast":
       return {
-        fires: condition.n > 0 && context.castNumber % condition.n === 0,
+        fires: condition.n > 0 && context.stage.castNumber % condition.n === 0,
         seed,
         chance: false,
       };
-    case "firstCast":
-      return { fires: context.castNumber === 1, seed, chance: false };
+    case "enemyAtLeastHalfHp":
+      return {
+        fires: remainingHp(context.stage) * 2 >= context.stage.targetHp,
+        seed,
+        chance: false,
+      };
+    case "enemyBelowHalfHp":
+      return {
+        fires: remainingHp(context.stage) * 2 < context.stage.targetHp,
+        seed,
+        chance: false,
+      };
     case "chance": {
       if (preview) {
         return { fires: false, seed, chance: true };
@@ -177,10 +269,6 @@ function evaluateCondition(
         chance: true,
       };
     }
-    case "elementActive":
-      return { fires: context.elementActive, seed, chance: false };
-    case "armorPresent":
-      return { fires: context.armorPresent, seed, chance: false };
   }
 }
 
@@ -189,37 +277,41 @@ function resolveSlot(
   slot: number,
   definition: ModifierDefinition,
   instanceLevel: ModifierLevel,
-  previousSlotDamage: number | null,
-  elementActive: boolean,
   seed: number,
   preview: boolean,
-): { slot: SlotResult, seed: number, armorReduction: number, chancePending: boolean } {
+  gold: number,
+  disruptionSlot: number | null,
+  chaosSlot: number | null,
+): { slot: SlotResult, seed: number, chancePending: boolean } {
   const baseNumbers = state.numbers.map((card) => card.value);
   const baseNumber = baseNumbers[slot] ?? 0;
-  const sealed = state.rule?.kind === "sealedSlot" && state.rule.slot === slot;
+  const sealed =
+    (state.rule?.kind === "sealedSlot" && state.rule.slot === slot) ||
+    (state.rule?.kind === "disruption" && disruptionSlot === slot);
   let effectiveNumber = halfValue(baseNumber, state.rule);
+
+  if (state.rule?.kind === "chaos" && chaosSlot === slot) {
+    effectiveNumber = Math.max(0, effectiveNumber - state.rule.numberReduction);
+  }
   let seedNow = seed;
   let active = false;
   let chancePending = false;
-  let armorReduction = 0;
+  let numberBonus = 0;
 
   const context = (): ConditionContext => ({
+    stage: state,
     slot,
     effectiveNumber,
     baseNumbers,
     previousBaseNumber: slot > 0 ? (baseNumbers[slot - 1] ?? null) : null,
-    currentDamage: effectiveNumber,
-    previousSlotDamage,
-    castNumber: state.castNumber,
     level: instanceLevel,
-    elementActive,
-    armorPresent: state.rule?.kind === "armor",
+    gold,
   });
 
-  // Reforge-like effects change the paired number before every other check.
+  // Mimic-like effects change the slot's own number before every other check.
   if (!sealed) {
     for (const effect of definition.effects) {
-      if (effect.action.kind !== "addNumber") {
+      if (effect.action.kind !== "mimicHighest") {
         continue;
       }
 
@@ -228,26 +320,23 @@ function resolveSlot(
       chancePending = chancePending || condition.chance;
 
       if (condition.fires) {
-        effectiveNumber += actionValue(effect.action, instanceLevel);
+        effectiveNumber = halfValue(Math.max(...baseNumbers), state.rule);
+        numberBonus += actionValue(effect.action, instanceLevel);
         active = true;
       }
     }
   }
 
-  let damage = effectiveNumber;
-  let contextBefore = context();
+  let damage = effectiveNumber + numberBonus;
+  let multiplierApplied = 1;
 
   if (!sealed) {
     for (const effect of definition.effects) {
-      if (effect.action.kind === "addNumber") {
+      if (effect.action.kind === "mimicHighest") {
         continue;
       }
 
-      contextBefore = context();
-      const condition = evaluateCondition(effect.condition, {
-        ...contextBefore,
-        currentDamage: damage,
-      }, seedNow, preview);
+      const condition = evaluateCondition(effect.condition, context(), seedNow, preview);
 
       seedNow = condition.seed;
       chancePending = chancePending || condition.chance;
@@ -256,18 +345,40 @@ function resolveSlot(
         continue;
       }
 
-      active = true;
-
       switch (effect.action.kind) {
         case "addDamage":
           damage += actionValue(effect.action, instanceLevel);
+          active = true;
           break;
-        case "mulDamage":
-          damage = Math.floor(damage * actionValue(effect.action, instanceLevel));
+        case "mulDamage": {
+          const requestedMultiplier = actionValue(effect.action, instanceLevel);
+
+          if (state.rule?.kind === "ironWill") {
+            const nextMultiplier = Math.min(
+              state.rule.maxMultiplier,
+              multiplierApplied * requestedMultiplier,
+            );
+            const relativeMultiplier =
+              multiplierApplied === 0 ? 0 : nextMultiplier / multiplierApplied;
+            damage = Math.floor(damage * relativeMultiplier);
+            multiplierApplied = nextMultiplier;
+          } else {
+            damage = Math.floor(damage * requestedMultiplier);
+          }
+
+          active = true;
           break;
-        case "reduceArmor":
-          armorReduction += actionValue(effect.action, instanceLevel);
+        }
+        case "addDamagePer": {
+          // a count of zero adds nothing, and the card shows as inactive
+          const count = countUnit(effect.action.unit, context());
+
+          if (count > 0) {
+            damage += actionValue(effect.action, instanceLevel) * count;
+            active = true;
+          }
           break;
+        }
       }
     }
   }
@@ -281,9 +392,9 @@ function resolveSlot(
       damage,
       active,
       sealed,
+      pending: preview && chancePending,
     },
     seed: seedNow,
-    armorReduction,
     chancePending,
   };
 }
@@ -293,6 +404,7 @@ function resolveCastMath(
   element: ElementDefinition | null,
   definitions: readonly ModifierDefinition[],
   preview: boolean,
+  gold: number,
 ): CastMath {
   if (state.numbers.length !== state.assignments.length) {
     throw new Error("Every number slot needs exactly one assigned modifier");
@@ -304,10 +416,21 @@ function resolveCastMath(
   const slots: SlotResult[] = [];
   const trace: TraceStep[] = [];
   let seed = state.seed;
+  let disruptionSlot: number | null = null;
+  let chaosSlot: number | null = null;
   let chancePending = false;
-  let armorReduction = 0;
-  let slotTotal = 0;
-  let previousSlotDamage: number | null = null;
+
+  // These seeded selections are made before slot scoring so preview and finalization
+  // choose the same slot. Only a real cast commits the advanced seed in nextState.
+  if (state.numbers.length > 0 && state.rule?.kind === "disruption") {
+    const roll = nextRandom(seed);
+    seed = roll.seed;
+    disruptionSlot = Math.floor(roll.value * state.numbers.length);
+  } else if (state.numbers.length > 0 && state.rule?.kind === "chaos") {
+    const roll = nextRandom(seed);
+    seed = roll.seed;
+    chaosSlot = Math.floor(roll.value * state.numbers.length);
+  }
 
   state.assignments.forEach((modifierIndex, slot) => {
     const instance = state.modifiers[modifierIndex];
@@ -327,27 +450,79 @@ function resolveCastMath(
       slot,
       definition,
       instance.level,
-      previousSlotDamage,
-      elementActive,
       seed,
       preview,
+      gold,
+      disruptionSlot,
+      chaosSlot,
     );
 
     seed = result.seed;
     chancePending = chancePending || result.chancePending;
-    armorReduction += result.armorReduction;
-    previousSlotDamage = result.slot.damage;
-    slots.push(result.slot);
-    slotTotal += result.slot.damage;
 
-    const description = result.slot.sealed
-      ? "is sealed"
-      : result.slot.active
-        ? `${result.slot.number} → ${result.slot.damage}`
-        : `${baseNumbers[slot]} (modifier inactive)`;
+    // Ancient Ward blocks the slot's damage after the modifier resolves, so its
+    // modifier condition still activates and can be counted by Blood Pact.
+    if (state.rule?.kind === "ancientWard" && state.rule.slot === slot) {
+      slots.push({ ...result.slot, damage: 0 });
+    } else {
+      slots.push(result.slot);
+    }
+  });
+
+  // Shadow Veil blocks the highest-damage slot; findIndex makes the leftmost slot win ties.
+  let shadowVeilSlot: number | null = null;
+  if (state.rule?.kind === "shadowVeil" && slots.length > 0) {
+    const highestDamage = Math.max(...slots.map((slot) => slot.damage));
+
+    if (highestDamage > 0) {
+      shadowVeilSlot = slots.findIndex((slot) => slot.damage === highestDamage);
+      const blocked = slots[shadowVeilSlot];
+
+      if (blocked !== undefined) {
+        slots[shadowVeilSlot] = { ...blocked, damage: 0 };
+      }
+    }
+  }
+
+  // Unique numbers gain damage and repeated numbers lose damage, per slot.
+  const punishmentRule = state.rule?.kind === "punishment" ? state.rule : null;
+  if (punishmentRule !== null) {
+    slots.forEach((slotResult, slot) => {
+      const value = baseNumbers[slot] ?? 0;
+      const repeated = countOf(baseNumbers, value) > 1;
+      const adjustment = repeated
+        ? -punishmentRule.repeatedPenalty
+        : punishmentRule.uniqueBonus;
+
+      slots[slot] = {
+        ...slotResult,
+        damage: Math.max(0, slotResult.damage + adjustment),
+      };
+    });
+  }
+
+  // Build the slot trace after all slot-level boss effects so its totals match the preview.
+  let slotTotal = 0;
+  slots.forEach((slotResult, slot) => {
+    slotTotal += slotResult.damage;
+    const value = baseNumbers[slot] ?? 0;
+    const repeated = countOf(baseNumbers, value);
+    const description = slotResult.sealed
+      ? state.rule?.kind === "disruption" ? "is disrupted" : "is sealed"
+      : state.rule?.kind === "ancientWard" && state.rule.slot === slot
+        ? "Ancient Ward blocks damage; modifier still activates"
+        : shadowVeilSlot === slot
+          ? "Shadow Veil blocks the highest-damage slot"
+          : punishmentRule !== null
+            ? repeated > 1
+              ? `repeated number −${punishmentRule.repeatedPenalty}`
+              : `unique number +${punishmentRule.uniqueBonus}`
+            : slotResult.active
+              ? `${slotResult.number} → ${slotResult.damage}`
+              : `${baseNumbers[slot]} (modifier inactive)`;
 
     trace.push({
-      source: `${definition.name} · slot ${slot + 1}`,
+      source: `${slotResult.modifierName} · slot ${slot + 1}`,
       description,
       total: slotTotal,
     });
@@ -460,7 +635,7 @@ function resolveCastMath(
   const elementTotal = total;
 
   if (state.rule?.kind === "armor") {
-    const reduction = Math.min(total, Math.max(0, state.rule.value - armorReduction));
+    const reduction = Math.min(total, Math.max(0, state.rule.value));
 
     if (reduction > 0) {
       total -= reduction;
@@ -473,17 +648,103 @@ function resolveCastMath(
     trace.push({ source: "Boss rule", description: "first cast is halved", total });
   }
 
+  const rule = state.rule;
+
+  if (rule?.kind === "reflection") {
+    const duplicates = baseNumbers.length - new Set(baseNumbers).size;
+    const penalty = duplicates * rule.damagePerDuplicate;
+    total = Math.max(0, total - penalty);
+
+    if (penalty > 0) {
+      trace.push({ source: "Boss rule", description: `reflection takes ${penalty}`, total });
+    }
+  }
+
+  if (rule?.kind === "fortified") {
+    const before = total;
+    total = Math.max(0, Math.floor(total * (1 - rule.reductionPercent / 100)));
+    trace.push({
+      source: "Boss rule",
+      description: `fortified reduces damage by ${before - total}`,
+      total,
+    });
+  }
+
+  if (rule?.kind === "enrage") {
+    const resistance = Math.min(
+      rule.maxResistancePercent,
+      Math.max(0, state.castNumber - 1) * rule.increasePerCastPercent,
+    );
+
+    if (resistance > 0) {
+      const before = total;
+      total = Math.max(0, Math.floor(total * (1 - resistance / 100)));
+      trace.push({
+        source: "Boss rule",
+        description: `enrage resists ${resistance}% (${before - total} damage)`,
+        total,
+      });
+    }
+  }
+
+  if (rule?.kind === "lastStand") {
+    const hpPercent = state.targetHp > 0
+      ? ((state.targetHp - state.totalDamage) / state.targetHp) * 100
+      : 0;
+
+    if (hpPercent > rule.hpThresholdPercent) {
+      const before = total;
+      total = Math.max(0, Math.floor(total * (1 - rule.damageReductionPercent / 100)));
+      trace.push({
+        source: "Boss rule",
+        description: `last stand reduces damage by ${before - total}`,
+        total,
+      });
+    }
+  }
+
+  if (rule?.kind === "arcaneBarrier") {
+    // Only the delta added by element effects is reduced; base slot damage is untouched.
+    const elementBonus = Math.max(0, total - slotTotal);
+    const reduction = Math.floor(elementBonus * rule.elementReductionPercent / 100);
+
+    if (reduction > 0) {
+      total -= reduction;
+      trace.push({
+        source: "Boss rule",
+        description: `arcane barrier absorbs ${reduction} element damage`,
+        total,
+      });
+    }
+  }
+
+  if (rule?.kind === "unstableMagic") {
+    const isSurge = rule.bonusEvery > 0 && state.castNumber % rule.bonusEvery === 0;
+    const multiplier = isSurge ? rule.bonusMultiplier : rule.penaltyMultiplier;
+
+    total = Math.max(0, Math.floor(total * multiplier));
+    trace.push({
+      source: "Boss rule",
+      description: isSurge
+        ? `unstable magic surges ×${multiplier}`
+        : `unstable magic weakens the cast ×${multiplier}`,
+      total,
+    });
+  }
+
   return { slots, trace, score: total, slotTotal, elementTotal, seed, stacks, chancePending };
 }
 
 // Resolves one cast. Only the stacks and the RNG seed change in nextState; the stage bookkeeping
-// (damage, casts, discards) belongs to round.ts.
+// (damage, casts, discards) belongs to round.ts. `options.gold` is the run's gold, for modifiers
+// that count it.
 export function resolveCast(
   state: StageState,
   element: ElementDefinition | null,
   definitions: readonly ModifierDefinition[],
+  options: CastOptions = {},
 ): CastResult {
-  const math = resolveCastMath(state, element, definitions, false);
+  const math = resolveCastMath(state, element, definitions, false, options.gold ?? 0);
 
   return {
     score: math.score,
@@ -498,8 +759,9 @@ export function previewCast(
   state: StageState,
   element: ElementDefinition | null,
   definitions: readonly ModifierDefinition[],
+  options: CastOptions = {},
 ): CastPreview {
-  const math = resolveCastMath(state, element, definitions, true);
+  const math = resolveCastMath(state, element, definitions, true, options.gold ?? 0);
 
   return {
     slots: math.slots,

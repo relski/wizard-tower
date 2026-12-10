@@ -41,12 +41,12 @@ wizard-tower/
    ├─ data/                   content as plain data, no logic
    │  ├─ cards/
    │  │  ├─ elements.ts       fire, ice, lightning, earth, and the ELEMENTS list
-   │  │  └─ modifiers.ts      the 34 modifier definitions and the MODIFIERS list
+   │  │  └─ modifiers.ts      the 42 modifier definitions and the MODIFIERS list
    │  ├─ number-deck.ts       createStartingNumberDeck (two each of 1 to 7)
-   │  ├─ modifier-deck.ts     createStartingModifierDeck (two each of five starter definitions)
+   │  ├─ modifier-deck.ts     createStartingModifierDeck (ten random level-1 definitions from the pool)
    │  ├─ stages/
    │  │  ├─ enemies.ts        the twelve mobs
-   │  │  ├─ bosses.ts         the eight bosses and the BOSS_RULES pool (six rules)
+   │  │  ├─ bosses.ts         the eight bosses and the BOSS_RULES pool (twenty rules)
    │  │  └─ rounds.ts         MOB_POOL, BOSS_POOL, MOBS_PER_ROUND, STAGES_PER_ROUND, BOSS_STAGE_INDEX
    │  └─ tuning.ts            cast size, deck minimum, prices, gold, upgrade prices
    ├─ state/
@@ -73,7 +73,7 @@ wizard-tower/
       │  ├─ deck-panel.ts     owned number and modifier decks, with levels and effects
       │  ├─ lost-panel.ts     where the run ended
       │  ├─ start-popup.ts    the starting decks popup (element, decks, seed, Start, Re-roll)
-      │  ├─ cast-panel.ts     number cards, modifier cards, deck counts, hint, projected cast with the action buttons
+      │  ├─ cast-panel.ts     number cards, modifier cards, projected cast with the action buttons
       │  ├─ action-bar.ts     Finalize Cast, or New game
       │  └─ log-panel.ts      the newest 30 log lines
       ├─ animation/
@@ -101,7 +101,7 @@ The tree should be updated when the structure changes.
 2. **Cards are data, not code.** A modifier effect is a declarative condition, action and level-value triple that the engine interprets. Adding a modifier means adding a definition in `data/cards/modifiers.ts`, not changing the engine.
 3. **Two decks, two card types.** Number cards are `NumberCard` and live only in the number deck. Modifiers are `ModifierDefinition` (the shared definition) and `ModifierInstance` (one owned copy with a level). Never mix number cards into a modifier deck or the reverse.
 4. **The scoring engine returns a trace.** `resolveCast` returns the score, the per-slot results and a step-by-step trace. `previewCast` returns the same slot results but does not roll chance effects. The UI animates the trace and never computes scores itself.
-5. **Slot scoring uses a running cast total.** Each slot starts from its number, applies flat additions before its multiplier, and floors after multiplying. The five slot results are summed once. The element then applies once to the combined total, and the boss rule applies after the element. Modifiers never reorder numbers.
+5. **Slot scoring is independent per slot.** Each slot starts from its number, applies its one modifier (Mimic's number rewrite first, then a flat addition, a per-count addition or a multiplier), and floors after multiplying. A modifier changes only the damage of its own slot: it may read the hand, its neighbors' numbers, its position and the stage or run facts passed in with the cast, but never another slot's modifier or damage, the cast total or the armor. The five slot results are summed once. The element then applies once to the combined total, and the boss rule applies after the element. Modifiers never reorder numbers.
 6. **Assignment is a permutation.** The five numbers keep the order they were drawn. The five modifiers are assigned one per slot, and `assignments` is always a permutation of 0–4. `assignModifier` swaps two assignments; `finalizeCast` rejects anything else.
 7. **Tuning numbers live in `data/`.** HP, cast limits, prices, deck sizes, upgrade prices and modifier/element level values can be rebalanced without touching engine code.
 8. **All randomness goes through `rng.ts` with a seed.** That covers shuffling both decks, random starting modifiers and enemies, the boss rule, shop offers, and chance modifiers. The RNG state is stored in `StageState.seed` and `Game.seed`, so everything is reproducible. The only clock seed is the one the store uses when it starts a new game.
@@ -132,33 +132,45 @@ export type ModifierCondition =
   | { kind: "numberAtMost", value: number }
   | { kind: "numberEquals", value: number }
   | { kind: "numberParity", parity: "odd" | "even" }
+  | { kind: "numberEqualsSlotNumber" }
   | { kind: "slot", slot: number }
   | { kind: "slotAtLeast", slot: number }
   | { kind: "numberHigherThanPrevious" }
   | { kind: "numberLowerThanPrevious" }
   | { kind: "numberExactlyOneHigherThanPrevious" }
+  | { kind: "sumWithPreviousEquals", value: number }
   | { kind: "mirrorMatch" }
-  | { kind: "damageHigherThanPrevious" }
+  | { kind: "adjacentSameNumber" }
+  | { kind: "neighborhoodAverageAtLeast", value: number }
   | { kind: "anotherSlotSameNumber" }
   | { kind: "noOtherSlotSameNumber" }
   | { kind: "highestNumber" }
   | { kind: "lowestNumber" }
   | { kind: "adjacentDiffersByOne" }
   | { kind: "appearsExactlyTwice" }
-  | { kind: "appearsAtLeast", count: number }
   | { kind: "allNumbersDifferent" }
+  | { kind: "handHasRun", length: number }
   | { kind: "numberAboveAverage" }
   | { kind: "everyNthCast", n: number }
-  | { kind: "firstCast" }
-  | { kind: "chance", pValues: readonly [number, number, number] }
-  | { kind: "elementActive" }
-  | { kind: "armorPresent" };
+  | { kind: "enemyAtLeastHalfHp" }
+  | { kind: "enemyBelowHalfHp" }
+  | { kind: "chance", pValues: readonly [number, number, number] };
+
+export type CountUnit =
+  | { kind: "handSpread" }
+  | { kind: "numbersAtLeast", value: number }
+  | { kind: "differenceFromPrevious" }
+  | { kind: "slotPosition" }
+  | { kind: "castsMade" }
+  | { kind: "goldPer", size: number }
+  | { kind: "modifierDeckBelow", size: number }
+  | { kind: "numberDeckBelow", size: number };
 
 export type ModifierAction =
-  | { kind: "addNumber", values: readonly [number, number, number] }
   | { kind: "addDamage", values: readonly [number, number, number] }
   | { kind: "mulDamage", values: readonly [number, number, number] }
-  | { kind: "reduceArmor", values: readonly [number, number, number] };
+  | { kind: "addDamagePer", unit: CountUnit, values: readonly [number, number, number] }
+  | { kind: "mimicHighest", values: readonly [number, number, number] };
 
 export type ModifierEffect = {
   condition: ModifierCondition,
@@ -198,7 +210,21 @@ export type StageRule =
   | { kind: "armor", value: number }
   | { kind: "regeneration", heal: number }
   | { kind: "halfFirstCast" }
-  | { kind: "sealedSlot", slot: number };
+  | { kind: "sealedSlot", slot: number }
+  | { kind: "reflection", damagePerDuplicate: number }
+  | { kind: "fortified", reductionPercent: number }
+  | { kind: "disruption" }
+  | { kind: "enrage", increasePerCastPercent: number, maxResistancePercent: number }
+  | { kind: "evenHalved" }
+  | { kind: "shadowVeil" }
+  | { kind: "ancientWard", slot: number }
+  | { kind: "chaos", numberReduction: number }
+  | { kind: "lastStand", hpThresholdPercent: number, damageReductionPercent: number }
+  | { kind: "bloodPact", healPerActiveModifier: number }
+  | { kind: "arcaneBarrier", elementReductionPercent: number }
+  | { kind: "unstableMagic", bonusEvery: number, bonusMultiplier: number, penaltyMultiplier: number }
+  | { kind: "punishment", uniqueBonus: number, repeatedPenalty: number }
+  | { kind: "ironWill", maxMultiplier: number };
 
 export type StageStatus = "ready" | "cleared" | "failed";
 
@@ -231,14 +257,18 @@ export type StageConfig = {
 
 export type StageSetup = { name: string, hp: number, casts: number, rule: StageRule | null };
 
+// run facts that scoring needs and a StageState does not hold
+export type CastOptions = { gold?: number };
+
 export type SlotResult = {
   slot: number,             // 0-based
-  number: number,           // after half value and Reforge
+  number: number,           // after half value and Mimic
   modifierName: string,
   level: ModifierLevel,
   damage: number,
   active: boolean,
   sealed: boolean,
+  pending: boolean,         // a preview left out this modifier's chance effect
 };
 
 export type TraceStep = { source: string, description: string, total: number };
@@ -265,30 +295,34 @@ Notes:
 - `ModifierEffect.text` is a presentation template, not logic: `describeModifier` replaces `{v}` with the action value at the instance's level and `{p}` with the chance percent.
 - `run.ts` adds `ShopOffer`, and `state/game.ts` adds `Phase`, `CastReport` and `Game`.
 
-Example: Pierce is `{ condition: always, action: mulDamage, values: [1.25, 1.40, 1.55] }`. High Roller is the same shape with a `numberAtLeast` condition.
+Example: Pierce is `{ condition: always, action: mulDamage, values: [2, 2.5, 3] }`. High Roller is the same shape with a `numberAtLeast` condition and an `addDamage` action. Spread is `{ condition: always, action: addDamagePer (unit handSpread), values: [2, 3, 4] }`.
 
 ## Casting flow
 
 1. `createStage(config, numberDeck, modifierDeck, seed)` shuffles each owned deck separately and deals five cards from each into `numbers` and `modifiers`. It sets `assignments` to `[0, 1, 2, 3, 4]`.
 2. If a draw pile has fewer than `CAST_SIZE` cards, `deck.ts` combines that pile with its own discard pile and shuffles it. The other deck is untouched.
 3. `assignModifier(state, modifierIndex, slotIndex)` swaps the modifier in the target slot with the modifier that was selected. The result is always a permutation.
-4. `previewCast(state, element)` runs the same slot and element math with chance effects disabled, for the live projection. It never changes the stage or the seed.
-5. `finalizeCast(state, element)` validates the assignment, calls `resolveCast`, adds the damage, moves both hands to their discard piles, decrements `castsRemaining`, increments `castNumber`, applies regeneration when the stage continues, and deals the next hand.
+4. `previewCast(state, element, definitions, options)` runs the same slot and element math with chance effects disabled, for the live projection. It never changes the stage or the seed. `options.gold` is the run's gold, for the modifiers that count it; `previewOf` and `applyFinalize` in `state/game.ts` pass `game.gold`.
+5. `finalizeCast(state, element, definitions, options)` validates the assignment, calls `resolveCast`, adds the damage, moves both hands to their discard piles, decrements `castsRemaining`, increments `castNumber`, applies regeneration or blood pact when the stage continues, and deals the next hand.
 6. `resolveCast`:
-   - Applies `halfValueAbove` to each number before modifiers.
-   - Applies `Reforge` (`addNumber`) first within a slot.
-   - Evaluates the modifier's condition against the slot, the five base numbers, the previous slot's base number and the previous slot's completed damage.
-   - Applies `addDamage` before `mulDamage`, flooring after the multiplier.
-   - Sums the five slots.
+   - Draws the seeded slot for `disruption` or `chaos` before scoring, so the preview and the real cast pick the same slot. Only a real cast commits the advanced seed.
+   - Applies `halfValueAbove` or `evenHalved`, then `chaos`, to each slot's number before modifiers.
+   - Applies `mimicHighest` first within a slot: the slot counts as the hand's highest number (at half value if the rule applies), and the bonus is added.
+   - Evaluates the modifier's condition against the slot, the five base numbers, the neighboring base numbers and the stage and run facts (enemy HP, casts made, deck sizes, gold). It never looks at another slot's modifier or damage.
+   - Applies `addDamage`, `addDamagePer` (the value times the units counted; a count of zero leaves the slot inactive) or `mulDamage`, flooring after the multiplier. `ironWill` caps the cumulative multiplier per slot.
+   - Seals the modifier for `sealedSlot` and the seeded `disruption` slot, keeping the number damage. `ancientWard` zeroes the slot's damage after its modifier resolves.
+   - Sums the five slots, then applies `shadowVeil` (zero the highest-damage slot, leftmost wins ties) and `punishment` (`uniqueBonus` or `repeatedPenalty` per slot).
    - Applies the element's effects once, in data order.
-   - Applies `armor` (reduced by Armorbreaker), then `halfFirstCast`.
+   - Applies the cast-total rules in this order: `armor`, `halfFirstCast`, `reflection`, `fortified`, `enrage`, `lastStand`, `arcaneBarrier`, `unstableMagic`.
    - Returns a trace with one step per slot, then the element and boss adjustments.
-7. Chance conditions roll `nextRandom(state.seed)` only on a real cast, and the next seed is returned in `nextState`. A preview reports `chancePending` and leaves those effects out.
+7. Chance conditions roll `nextRandom(state.seed)` only on a real cast, and the next seed is returned in `nextState`. A preview reports `chancePending` and leaves those effects out; the slot's `pending` flag is set so the cast panel does not grey the card out.
 
-Boss rules reach the code in two places:
+Boss rules reach the code in four places:
 
-- **Slot rules:** `halfValueAbove` changes the effective number before modifiers; `sealedSlot` skips the modifier's effects but keeps the number damage; `silenceElement` makes `elementActive` false for the whole cast.
-- **Cast rules:** `armor` subtracts from the combined total after every slot and the element, never below zero; `halfFirstCast` halves the first cast. `regeneration` is applied in `finalizeCast` after a cast that did not end the stage.
+- **Number rules:** `halfValueAbove` and `evenHalved` change the effective number before modifiers; `chaos` reduces one seeded slot's number.
+- **Slot rules:** `sealedSlot` and `disruption` skip the modifier's effects but keep the number damage; `ancientWard` zeroes the slot's damage after its modifier resolves while `active` stays true; `ironWill` caps the cumulative multiplier; `shadowVeil` and `punishment` adjust slot damage before the sum.
+- **Cast-total rules:** `silenceElement` and `arcaneBarrier` change only the element's contribution. `armor`, `halfFirstCast`, `reflection`, `fortified`, `enrage`, `lastStand` and `unstableMagic` then change the combined total, in the order listed above.
+- **Post-cast rules:** `regeneration` and `bloodPact` are applied in `finalizeCast` after a cast that did not end the stage.
 
 A new kind of boss rule needs a type in `StageRule`, a text in `describeRule`, a check in `isStageRule` in `save.ts`, an entry in `BOSS_RULES` if it should be in the pool, and a test.
 
@@ -305,7 +339,7 @@ pick ──applyPick──▶ stage ──clear (any stage)──▶ shop ──
 
 - **pick:** choose the immutable element. `applyPick` stores it outside both decks, deals the first stage from the starting decks, and starts the first stage.
 - **stage:** `applyAssignModifier` and `applyFinalize` play the casts. Every finalize records a `CastReport` in `Game.lastCast` for the cast animation. Clearing any stage pays gold and opens the shop.
-- **re-roll:** `applyReroll(game, seed)` returns the game unchanged unless nothing has been played yet (round 1, stage 1, cast 1, no damage). Then it is exactly `applyPick(createGame(seed), element.id)`, with new starting decks and a new first enemy.
+- **re-roll:** `applyReroll(game, seed)` returns the game unchanged unless nothing has been played yet (round 1, stage 1, cast 1, no damage). Then it is exactly `applyPick(createGame(seed), element.id)`, with a new starting modifier deck and a new first enemy. The popup allows three re-rolls per run (`REROLL_LIMIT`), counted in UI state, so the random deck cannot be fished for.
 - **shop:** `applyBuy` handles modifier purchases, number-card changes, modifier upgrades and modifier removal. Every offer is bought once and leaves the shop. `applyNextStage` starts the next stage with the run's decks.
 - **lost:** `restart` starts a new game.
 
@@ -315,10 +349,10 @@ The five slots always exist. There is no slot unlock, no pending card and no car
 
 A run in progress is saved to localStorage under the key `wizard-tower:save` after every action.
 
-- **What is saved:** the whole `Game` as JSON (`SavedGame` in `state/save.ts`), with `version: 3` and a `savedAt` time. Number cards are saved as `{ kind: "number", value }`. Modifier instances are saved by `instanceId`, `cardId` and `level`, and the card definition is looked up in `data/` on load. The drag of both decks, both hands, the assignments and the seeds are saved, so a reload gives exactly the same next draws. `lastCast` and UI-only state are not saved, and the log keeps only its newest 200 lines.
+- **What is saved:** the whole `Game` as JSON (`SavedGame` in `state/save.ts`), with `version: 3` and a `savedAt` time. Number cards are saved as `{ kind: "number", value }`. Modifier instances are saved by `instanceId`, `cardId` and `level`, and the card definition is looked up in `data/` on load. The draw piles of both decks, both hands, the assignments and the seeds are saved, so a reload gives exactly the same next draws. `lastCast` and UI-only state are not saved, and the log keeps only its newest 200 lines.
 - **When:** `update` in the store calls `persistGame` after every change. Only the stage and shop phases are saved. Choosing an element, losing and restarting delete the save.
 - **Loading:** `main.ts` calls `resumeSavedGame()` once before the UI mounts. `deserializeGame` checks the version, the element, both owned decks (at least five cards), modifier card ids, levels, pile contents, the assignment permutation, hand sizes, offers and the phase/status pair. It returns `null` for anything that does not fit, so an old, edited or damaged save is ignored and the game starts fresh.
-- **Old saves:** version-2 saves are rejected. There is no automatic conversion.
+- **Old saves:** version-2 saves are rejected. There is no automatic conversion. A save that holds a modifier definition that no longer exists (the eight removed in v0.2) fails the card id check and is rejected the same way.
 - **Failure:** `state/save-storage.ts` catches every storage error (missing, blocked, full), so saving never stops the game.
 - **Starting over:** the UI's "Abandon run" button asks for confirmation and calls `restart`.
 - **Tabs:** two tabs of the same game overwrite each other's save (the last write wins). This is accepted for the prototype.
@@ -348,7 +382,7 @@ All UI-only state is one `UiState` object (`ui/ui-state.ts`) that `mountApp` bui
 
 ### Other screens
 
-- **Pick:** a title block (title, short explanation, seed) and the four elements in one row of `.element-pick` buttons, each a big icon over its name in the element's color. Tapping one only selects it (`select-element`, kept in `pickElement`); the selected element's description shows in a panel under the row, and the Choose button pinned at the bottom (`pick`) starts the run. After the pick, `startingDecksPopup` shows over the first stage: the starting modifier deck (grouped by definition, with levels) and the number-deck summary, so the player sees what the run starts with. The popup also shows the run's seed and has Start (or Escape) and Re-roll. Re-roll (`reroll` in the store, which calls `applyReroll`) starts a new run with a fresh seed from the clock and the same element. It only works before the first finalize, and it can be used as often as the player likes. The popup is UI state only, so a reload during the first stage does not show it again.
+- **Pick:** a title block (title, short explanation, seed) and the four elements in one row of `.element-pick` buttons, each a big icon over its name in the element's color. Tapping one only selects it (`select-element`, kept in `pickElement`); the selected element's description shows in a panel under the row, and the Choose button pinned at the bottom (`pick`) starts the run. After the pick, `startingDecksPopup` shows over the first stage: the starting modifier deck (grouped by definition, with levels) and the number-deck summary, so the player sees what the run starts with. The popup also shows the run's seed and has Start (or Escape) and Re-roll. Re-roll (`reroll` in the store, which calls `applyReroll`) starts a new run with a fresh seed from the clock and the same element. It only works before the first finalize; the popup allows three Re-rolls (`REROLL_LIMIT`, in UI state) and disables the button at zero. The popup is UI state only, so a reload during the first stage does not show it again.
 - **Shop:** the player panel and two tabs (Buy, Decks) on top, the selected tab's content in the scrolling middle, and Next stage (or Begin Round) pinned at the bottom, with a tower progression panel above the button. The Buy tab lists every current offer with its price and disables what the player cannot afford. Buying a modifier adds an instance to the modifier deck; buying an upgrade or removal applies to the named instance. There is no placement step. The Decks tab shows both owned decks. The selected tab is UI state (`shopTab` in `mountApp`), never saved. Leaving the shop, restarting and abandoning reset it to Buy.
 - **Lost:** the stage screen with a "Run over" panel (where the run ended and the gold left) under the cast panel, and New game in place of Finalize Cast.
 
@@ -390,11 +424,11 @@ When a cast is finalized, `finalizeStage` in `state/game.ts` stores a `CastRepor
 The stage screen is one portrait screen that fits a phone without scrolling the page. Top to bottom:
 
 1. **Player panel:** the element's icon, the game's title and, at the other end, a menu button (the color theme, the run's seed, the sound switch, the music switch and volume, and Abandon run).
-2. **Tab section:** a row of three flat tabs (combat log, enemy view, decks), each an icon with a word, above one content area that takes the remaining height. The selected tab has an accent line under it. The enemy view is one card: the picture with the round and stage (and the stage's rule, or "No stage rule") over its corners, then the name, the HP as numbers and the HP meter.
-3. **Cast panel:** the casts left as filled circles; the five columns of the hand, each one frame with a fixed number card (a Roman numeral in an arch; not a button), a link with the slot's projected damage (`↓ 12`) and the modifier assigned to it (level, icon and name; greyed out when its condition does not fire); both decks' draw and discard counts; and the projected cast card: the slot total plus what the element adds (and what a boss rule takes), the projected total, a note that chance effects are not included, and the Finalize Cast button.
+2. **Tab section:** a row of three flat tabs (combat log, enemy view, decks), each an icon with a word, above one content area that takes the remaining height. The selected tab has an accent line under it. The enemy view is one framed card: the picture fades into the card's panel, then the round and stage line, the uppercase name and the HP as numbers, the green HP meter, and a rule strip along the bottom with a sparkle and the stage's rule (or "No stage rule").
+3. **Cast panel:** the casts left as filled circles; the five columns of the hand, each one frame with a fixed number card (a Roman numeral in an arch; not a button), a link with the slot's projected damage (`↓ 12`) and the modifier assigned to it (level, icon and name; greyed out when its condition does not fire, except a chance modifier in the projection); and the projected cast card: the slot total plus what the element adds (and what a boss rule takes), the projected total, a note that chance effects are not included, and the Finalize Cast button.
 4. **Action bar:** Finalize Cast lives inside the projected cast card. Once the run is lost there is no projected cast, so New game gets its own region under the "Run over" panel.
 
-The modifier cards are shown in slot order, so a swap is two taps on two cards: the first tap selects a modifier (`select-modifier`), the second taps another card (`assign-slot` on that card's slot), which is the store's `assignModifier` swap. Tapping the selected card again deselects it. While a modifier is selected, its column is lit, the numbers and links of the other columns are dimmed, and a bubble under the hand (over the deck counts) says what the modifier does.
+The modifier cards are shown in slot order, so a swap is two taps on two cards: the first tap selects a modifier (`select-modifier`), the second taps another card (`assign-slot` on that card's slot), which is the store's `assignModifier` swap. Tapping the selected card again deselects it. While a modifier is selected, its column is lit, the numbers and links of the other columns are dimmed, and a bubble under the hand says what the modifier does.
 
 UI rules for this screen:
 
@@ -430,8 +464,8 @@ UI rules for this screen:
 
 The reference casts from the overview. With Fire and no boss rule, using level-1 modifiers:
 
-- Cast 1: numbers `6, 7, 4, 2, 5` and modifiers `High Roller, Amplify, Pierce, Underdog, Crescendo` in slot order score **92**.
-- Cast 2: one burn stack, numbers `1, 1, 8, 3, 6` and modifiers `Underdog, Pair Bond, High Roller, Amplify, Pierce` in slot order score **93**.
-- Swapping Underdog and Crescendo in cast 1 scores **78**, which proves the assignment matters.
-- Sealing slot 1 in cast 1 scores **82**, and the slot still deals its base number.
-- With half value above 5 in cast 1, the numbers become `3, 3, 4, 2, 5` and the cast scores **75**.
+- Cast 1: numbers `6, 7, 4, 2, 5` and modifiers `High Roller, Amplify, Pierce, Underdog, Crescendo` in slot order score **95**.
+- Cast 2: one burn stack, numbers `1, 1, 8, 3, 6` and modifiers `Underdog, Pair Bond, High Roller, Amplify, Pierce` in slot order score **98**.
+- Swapping Underdog and Crescendo in cast 1 scores **81**, which proves the assignment matters.
+- Sealing slot 1 in cast 1 scores **85**, and the slot still deals its base number.
+- With half value above 5 in cast 1, the numbers become `3, 3, 4, 2, 5` and the cast scores **78**.

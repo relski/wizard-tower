@@ -3,6 +3,7 @@ import { dealCast } from "./deck";
 import { shuffle } from "./rng";
 import { resolveCast } from "./scoring";
 import type {
+  CastOptions,
   CastResult,
   ElementDefinition,
   ModifierDefinition,
@@ -110,17 +111,19 @@ export function canFinalize(state: StageState): boolean {
 }
 
 // Finalizes a cast: scores it, does the stage bookkeeping, and deals the next hand if the stage
-// continues. It is the only place that changes castsRemaining and castNumber.
+// continues. It is the only place that changes castsRemaining and castNumber. `options` carries
+// run facts that scoring needs and the stage does not hold (the run's gold).
 export function finalizeCast(
   state: StageState,
   element: ElementDefinition | null,
   definitions: readonly ModifierDefinition[],
+  options: CastOptions = {},
 ): CastResult {
   if (!canFinalize(state)) {
     throw new Error("Cannot finalize this cast");
   }
 
-  const result = resolveCast(state, element, definitions);
+  const result = resolveCast(state, element, definitions, options);
   let totalDamage = state.totalDamage + result.score;
   const castsRemaining = Math.max(0, state.castsRemaining - 1);
   let trace = result.trace;
@@ -132,16 +135,24 @@ export function finalizeCast(
     status = "failed";
   }
 
-  // boss rule: regeneration heals after a cast that did not end the stage
-  if (status === "ready" && state.rule?.kind === "regeneration" && state.rule.heal > 0) {
-    const healed = Math.min(totalDamage, state.rule.heal);
+  // Healing boss rules resolve after a non-lethal cast. They cannot undo a kill or revive a boss.
+  if (status === "ready") {
+    const healingRule = state.rule;
+    const healing = healingRule?.kind === "regeneration"
+      ? healingRule.heal
+      : healingRule?.kind === "bloodPact"
+        ? result.slots.filter((slot) => slot.active).length * healingRule.healPerActiveModifier
+        : 0;
+    const healed = Math.min(totalDamage, Math.max(0, healing));
 
     totalDamage -= healed;
 
     if (healed > 0) {
       const step: TraceStep = {
         source: "Boss rule",
-        description: `heals ${healed} HP`,
+        description: healingRule?.kind === "bloodPact"
+          ? `blood pact heals ${healed} HP from activated modifiers`
+          : `heals ${healed} HP`,
         total: totalDamage,
       };
 

@@ -9,7 +9,7 @@ import { toRoman } from "../roman";
 export function numberFace(value: number): string {
   return `
         <span class="number-card-inner">
-          <span class="number-card-top">${icon("sparkle")}</span>
+          <span class="number-card-top">${icon("moon")}</span>
           <span class="number-card-arch"><span class="number-card-value">${toRoman(value)}</span></span>
           <span class="number-card-bottom">${icon("moon")}</span>
         </span>`;

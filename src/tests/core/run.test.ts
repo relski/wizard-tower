@@ -55,15 +55,15 @@ describe("number deck changes", () => {
 
 describe("modifier deck changes", () => {
   it("adds a new level-1 instance", () => {
-    const deck = createStartingModifierDeck();
-    const next = addModifierInstance(deck, "reforge", "m11");
+    const deck = createStartingModifierDeck(1);
+    const next = addModifierInstance(deck, "mimic", "m11");
 
     expect(next).toHaveLength(11);
-    expect(next.at(-1)).toEqual({ instanceId: "m11", cardId: "reforge", level: 1 });
+    expect(next.at(-1)).toEqual({ instanceId: "m11", cardId: "mimic", level: 1 });
   });
 
   it("upgrades only the named instance", () => {
-    const deck = createStartingModifierDeck();
+    const deck = createStartingModifierDeck(1);
     const target = deck[0]!;
     const next = upgradeModifier(deck, target.instanceId);
 
@@ -79,7 +79,7 @@ describe("modifier deck changes", () => {
   });
 
   it("removes the named instance while above the minimum", () => {
-    const deck = createStartingModifierDeck();
+    const deck = createStartingModifierDeck(1);
     const target = deck[0]!;
 
     const next = removeModifier(deck, target.instanceId);
@@ -89,13 +89,13 @@ describe("modifier deck changes", () => {
   });
 
   it("never removes a card below the five-card minimum", () => {
-    expect(() => removeModifier(createStartingModifierDeck().slice(0, MIN_DECK_SIZE), "m1")).toThrow();
+    expect(() => removeModifier(createStartingModifierDeck(1).slice(0, MIN_DECK_SIZE), "m1")).toThrow();
   });
 });
 
 describe("createShopOffers", () => {
   const numbers = createStartingNumberDeck();
-  const modifiers = createStartingModifierDeck();
+  const modifiers = createStartingModifierDeck(1);
 
   it("offers a modifier, a number card, an upgrade, a removal and a number removal", () => {
     const { offers } = createShopOffers(numbers, modifiers, MODIFIERS, 123);
@@ -121,7 +121,7 @@ describe("createShopOffers", () => {
   });
 
   it("offers a level-2 upgrade at the second price", () => {
-    const deck = modifierHand(["amplify", "pierce", "steady", "reforge", "pulse"], [2, 2, 2, 2, 2]);
+    const deck = modifierHand(["amplify", "pierce", "spread", "mimic", "pulse"], [2, 2, 2, 2, 2]);
     const offer = createShopOffers(numbers, deck, MODIFIERS, 3).offers.find(
       (candidate) => candidate.kind === "upgradeModifier",
     );

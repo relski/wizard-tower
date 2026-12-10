@@ -164,8 +164,9 @@ const PATHS: Record<IconName, string> = {
   sparkle: `<path d="M10 4l1.7 4.8L16.5 10.5l-4.8 1.7L10 17l-1.7-4.8L3.5 10.5l4.8-1.7z"/><path d="M18 14v5M15.5 16.5h5"/>`,
   moon: `<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>`,
   // the icons of the modifier cards, picked by modifierIcon: a burst for flat damage, an arrow
-  // for a multiplier, a die for number checks and chance, a rising line for position and timing
-  // conditions, and a shield for armor
+  // for a multiplier, a die for number checks and chance, a rising line for position, neighbor,
+  // timing and per-count bonuses, swords for the enemy's HP, and a coin or a card for the run's
+  // gold and deck sizes
   burst: `<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/><circle cx="12" cy="12" r="1.6"/>`,
   arrow: `<path d="M7 17 17 7M9 7h8v8"/>`,
   dice: `<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/>`,
@@ -194,9 +195,10 @@ export function elementIcon(elementId: string): string {
   return ELEMENT_ICONS.includes(elementId) ? icon(elementId as IconName) : "";
 }
 
-// The icon of a modifier card, chosen from its first effect: a shield for armor, a die for number
-// checks and chance, a rising line for slot, neighbor and timing conditions, an arrow for a
-// multiplier and a burst for plain damage.
+// The icon of a modifier card, chosen from its first effect: a coin for gold, a card for deck
+// size, a rising line for per-count bonuses and for slot, neighbor and timing conditions, swords
+// for the enemy's HP, a die for number checks and chance, an arrow for a multiplier or Mimic and
+// a burst for plain damage.
 function modifierIconName(definition: ModifierDefinition): IconName {
   const effect = definition.effects[0];
 
@@ -204,8 +206,20 @@ function modifierIconName(definition: ModifierDefinition): IconName {
     return "burst";
   }
 
-  if (effect.action.kind === "reduceArmor") {
-    return "shield";
+  if (effect.action.kind === "mimicHighest") {
+    return "arrow";
+  }
+
+  if (effect.action.kind === "addDamagePer") {
+    switch (effect.action.unit.kind) {
+      case "goldPer":
+        return "coin";
+      case "modifierDeckBelow":
+      case "numberDeckBelow":
+        return "cards";
+      default:
+        return "trend";
+    }
   }
 
   switch (effect.condition.kind) {
@@ -214,15 +228,20 @@ function modifierIconName(definition: ModifierDefinition): IconName {
     case "numberParity":
     case "numberEquals":
       return "dice";
+    case "enemyAtLeastHalfHp":
+    case "enemyBelowHalfHp":
+      return "swords";
     case "numberAtMost":
+    case "numberEqualsSlotNumber":
     case "slot":
     case "slotAtLeast":
     case "everyNthCast":
-    case "firstCast":
     case "numberHigherThanPrevious":
     case "numberLowerThanPrevious":
     case "numberExactlyOneHigherThanPrevious":
-    case "damageHigherThanPrevious":
+    case "sumWithPreviousEquals":
+    case "adjacentSameNumber":
+    case "neighborhoodAverageAtLeast":
       return "trend";
     default:
       return effect.action.kind === "mulDamage" ? "arrow" : "burst";

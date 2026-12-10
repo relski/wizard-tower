@@ -19,6 +19,7 @@ export type UiState = {
   shopTab: ShopTab, // the selected tab of the shop
   pickElement: string | null, // the element selected on the pick screen (null = the first one)
   startingDecksOpen: boolean, // the starting decks popup, shown over the first stage of a run
+  rerollsLeft: number, // start-screen Re-rolls left before the first cast (see REROLL_LIMIT)
   selectedModifier: number | null, // the modifier card picked for the next slot tap
   deal: boolean, // a new hand was just dealt: its cards animate into place, numbers first
 };

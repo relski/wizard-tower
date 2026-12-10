@@ -149,6 +149,62 @@ function isStageRule(value: unknown): value is StageRule {
       return isInteger(value.heal) && value.heal >= 0;
     case "sealedSlot":
       return isInteger(value.slot) && value.slot >= 0 && value.slot < CAST_SIZE;
+    case "reflection":
+      return isInteger(value.damagePerDuplicate) && value.damagePerDuplicate >= 0;
+    case "fortified":
+      return isFiniteNumber(value.reductionPercent) && value.reductionPercent >= 0 && value.reductionPercent <= 100;
+    case "disruption":
+    case "evenHalved":
+    case "shadowVeil":
+      return true;
+    case "enrage":
+      return (
+        isFiniteNumber(value.increasePerCastPercent) &&
+        value.increasePerCastPercent >= 0 &&
+        value.increasePerCastPercent <= 100 &&
+        isFiniteNumber(value.maxResistancePercent) &&
+        value.maxResistancePercent >= 0 &&
+        value.maxResistancePercent <= 100
+      );
+    case "ancientWard":
+      return isInteger(value.slot) && value.slot >= 0 && value.slot < CAST_SIZE;
+    case "chaos":
+      return isInteger(value.numberReduction) && value.numberReduction >= 0;
+    case "lastStand":
+      return (
+        isFiniteNumber(value.hpThresholdPercent) &&
+        value.hpThresholdPercent >= 0 &&
+        value.hpThresholdPercent <= 100 &&
+        isFiniteNumber(value.damageReductionPercent) &&
+        value.damageReductionPercent >= 0 &&
+        value.damageReductionPercent <= 100
+      );
+    case "bloodPact":
+      return isInteger(value.healPerActiveModifier) && value.healPerActiveModifier >= 0;
+    case "arcaneBarrier":
+      return (
+        isFiniteNumber(value.elementReductionPercent) &&
+        value.elementReductionPercent >= 0 &&
+        value.elementReductionPercent <= 100
+      );
+    case "unstableMagic":
+      return (
+        isInteger(value.bonusEvery) &&
+        value.bonusEvery >= 1 &&
+        isFiniteNumber(value.bonusMultiplier) &&
+        value.bonusMultiplier >= 0 &&
+        isFiniteNumber(value.penaltyMultiplier) &&
+        value.penaltyMultiplier >= 0
+      );
+    case "punishment":
+      return (
+        isInteger(value.uniqueBonus) &&
+        value.uniqueBonus >= 0 &&
+        isInteger(value.repeatedPenalty) &&
+        value.repeatedPenalty >= 0
+      );
+    case "ironWill":
+      return isFiniteNumber(value.maxMultiplier) && value.maxMultiplier >= 1;
     default:
       return false;
   }

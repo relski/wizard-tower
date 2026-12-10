@@ -3,6 +3,7 @@ import { previewCast } from "../../core/scoring";
 import type { ShopOffer } from "../../core/run";
 import { MODIFIERS } from "../../data/cards/modifiers";
 import { createStartingModifierDeck } from "../../data/modifier-deck";
+import { modifierHand, numberCards } from "../core/test-helpers";
 import {
   applyAssignModifier,
   applyBuy,
@@ -105,7 +106,28 @@ describe("previewOf", () => {
   it("uses the same scoring path as the cast preview", () => {
     const game = started();
 
-    expect(previewOf(game)).toEqual(previewCast(game.stage!, game.element, MODIFIERS));
+    expect(previewOf(game)).toEqual(
+      previewCast(game.stage!, game.element, MODIFIERS, { gold: game.gold }),
+    );
+  });
+
+  it("counts the run's gold in the preview and in the finalized cast", () => {
+    const game = started();
+    const stage = {
+      ...game.stage!,
+      numbers: numberCards([1, 1, 1, 1, 1]),
+      modifiers: modifierHand(["hoard", "hoard", "hoard", "hoard", "hoard"]),
+      assignments: [0, 1, 2, 3, 4],
+      targetHp: 1000,
+    };
+    const rich = { ...game, gold: 30, stage };
+    const poor = { ...game, gold: 0, stage };
+
+    // three tens of gold, +2 each: 5 × (1 + 6) = 35, and Fire adds 25
+    expect(previewOf(rich)?.slotTotal).toBe(35);
+    expect(previewOf(poor)?.slotTotal).toBe(5);
+    expect(applyFinalize(rich).lastCast?.score).toBe(60);
+    expect(applyFinalize(rich).gold).toBe(30);
   });
 });
 
@@ -117,6 +139,7 @@ describe("applyReroll", () => {
     expect(next.startSeed).toBe(222);
     expect(next.element?.id).toBe(game.element?.id);
     expect(next.phase).toBe("stage");
+    expect(next.modifierDeck).not.toEqual(game.modifierDeck);
   });
 
   it("does nothing after a cast has been made", () => {
@@ -133,7 +156,7 @@ describe("applyBuy", () => {
     const game = started();
     const deck = game.modifierDeck;
     const offers: ShopOffer[] = [
-      { kind: "addModifier", cardId: "reforge", price: 20 },
+      { kind: "addModifier", cardId: "mimic", price: 20 },
       { kind: "upgradeModifier", instanceId: deck[0]!.instanceId, price: 25 },
       { kind: "removeModifier", instanceId: deck[1]!.instanceId, price: 10 },
       { kind: "addNumber", value: 9, price: 20 },
@@ -150,7 +173,7 @@ describe("applyBuy", () => {
     expect(next.modifierDeck).toHaveLength(11);
     expect(next.modifierDeck.at(-1)).toEqual({
       instanceId: "m11",
-      cardId: "reforge",
+      cardId: "mimic",
       level: 1,
     });
     expect(next.nextInstanceNumber).toBe(12);
@@ -218,12 +241,13 @@ describe("applyNextStage", () => {
   });
 });
 
-describe("the starting modifier deck is independent per game", () => {
-  it("does not share instances between two games", () => {
+describe("the starting modifier deck is rolled per game", () => {
+  it("is repeatable for a seed and independent between games", () => {
     const a = createGame(1);
     const b = createGame(2);
 
-    expect(a.modifierDeck).not.toBe(createStartingModifierDeck());
-    expect(a.modifierDeck).toEqual(b.modifierDeck);
+    expect(a.modifierDeck).not.toBe(createStartingModifierDeck(1));
+    expect(a.modifierDeck).toEqual(createStartingModifierDeck(1));
+    expect(b.modifierDeck).not.toEqual(a.modifierDeck);
   });
 });

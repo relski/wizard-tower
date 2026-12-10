@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createShopOffers } from "../../../core/run";
-import { MODIFIERS } from "../../../data/cards/modifiers";
+import { MODIFIERS, MODIFIERS_BY_ID } from "../../../data/cards/modifiers";
 import { applyAssignModifier, applyFinalize, applyPick, createGame, previewOf } from "../../../state/game";
 import type { Game } from "../../../state/game";
 import { DEFAULT_TAB } from "../../../ui/components/tab-section";
@@ -29,6 +29,7 @@ function ui(overrides: Partial<UiState> = {}): UiState {
     shopTab: DEFAULT_SHOP_TAB,
     pickElement: null,
     startingDecksOpen: false,
+    rerollsLeft: 3,
     selectedModifier: null,
     deal: false,
     ...overrides,
@@ -73,39 +74,50 @@ describe("pickScreen", () => {
 
 describe("startingDecksPopup", () => {
   it("shows both starting decks and the seed, but not the element", () => {
-    const html = startingDecksPopup(started(77));
+    const game = started(77);
+    const html = startingDecksPopup(game, 3);
 
     expect(html).toContain("Your starting decks");
     expect(html).not.toContain("data-element");
     expect(html).not.toContain("burn stack");
     expect(html).toContain("Number deck · 14 cards");
-    expect(html).toContain("Amplify");
-    expect(html).toContain("High Roller");
+    expect(html).toContain("Modifier deck · 10 cards");
     expect(html).toContain("Seed 77");
     expect(html).toContain('data-action="start-run"');
     expect(html).toContain('data-action="reroll"');
+
+    for (const instance of game.modifierDeck) {
+      expect(html).toContain(MODIFIERS_BY_ID.get(instance.cardId)!.name);
+    }
   });
 
-  it("lists the starting modifiers as the rows of the Decks tab, identical copies together", () => {
-    const html = startingDecksPopup(started());
+  it("lists the ten distinct starting modifiers, one row per card", () => {
+    const html = startingDecksPopup(started(), 3);
 
     expect(html).toContain("Modifier deck · 10 cards");
-    // five definitions, two copies each: five rows, each with a card and its name and effect
-    expect(html.match(/class="deck-modifier"/g)).toHaveLength(5);
-    expect(html.match(/class="deck-modifier-card"/g)).toHaveLength(5);
-    expect(html.match(/deck-modifier-text/g)).toHaveLength(5);
-    expect(html).toContain("Amplify ×2");
+    expect(html.match(/class="deck-modifier"/g)).toHaveLength(10);
+    expect(html.match(/class="deck-modifier-card"/g)).toHaveLength(10);
+    expect(html.match(/deck-modifier-text/g)).toHaveLength(10);
+  });
+
+  it("shows the re-roll budget and disables Re-roll when it runs out", () => {
+    expect(startingDecksPopup(started(), 3)).toContain("Re-roll (3 left)");
+
+    const none = startingDecksPopup(started(), 0);
+
+    expect(none).toContain("Re-roll (0 left)");
+    expect(none).toMatch(/data-action="reroll"[^>]*disabled/);
   });
 
   it("does not show the first enemy or the first hand", () => {
-    const html = startingDecksPopup(started());
+    const html = startingDecksPopup(started(), 3);
 
     expect(html).not.toContain("First enemy");
     expect(html).not.toContain("First hand");
   });
 
   it("renders nothing before the element is chosen", () => {
-    expect(startingDecksPopup(createGame(1))).toBe("");
+    expect(startingDecksPopup(createGame(1), 3)).toBe("");
   });
 });
 
@@ -149,6 +161,8 @@ describe("enemyPanel", () => {
     const html = enemyPanel(game, stage, null);
 
     expect(html).toContain("Round 1 · Stage 1/3");
+    expect(html).toContain('class="enemy-stage"');
+    expect(html).toContain('class="enemy-name"');
     expect(html).toContain(hpLabel(stage.targetHp, stage.targetHp));
     expect(html).toContain('<label class="enemy-hp" for="stage-hp">');
     expect(html).toContain('<meter id="stage-hp"');
@@ -159,14 +173,15 @@ describe("enemyPanel", () => {
     const html = enemyPanel(game, { ...game.stage!, rule: null }, null);
 
     expect(html).toContain("No stage rule");
-    expect(html).not.toContain("enemy-badge-rule");
+    expect(html).toContain("enemy-rule-none");
+    expect(html).not.toContain("Rule:");
   });
 
   it("shows the stage rule when there is one", () => {
     const game = started();
     const html = enemyPanel(game, { ...game.stage!, rule: { kind: "armor", value: 20 } }, null);
 
-    expect(html).toContain("enemy-badge-rule");
+    expect(html).toContain('class="enemy-rule"');
     expect(html).toContain("Rule:");
     expect(html).not.toContain("No stage rule");
   });
@@ -207,17 +222,6 @@ describe("castPanel", () => {
     for (const card of game.stage!.numbers) {
       expect(html).toContain(`number-card-value">${toRoman(card.value)}<`);
     }
-  });
-
-  it("shows the draw and discard counts of both decks", () => {
-    const game = started();
-    const stage = game.stage!;
-    const html = castPanel(game, stage);
-
-    expect(html).toContain(`pile-box pile-draw">${stage.numberDrawPile.length}<`);
-    expect(html).toContain(`pile-box pile-discard">${stage.numberDiscardPile.length}<`);
-    expect(html).toContain(`pile-box pile-draw">${stage.modifierDrawPile.length}<`);
-    expect(html).toContain(`pile-box pile-discard">${stage.modifierDiscardPile.length}<`);
   });
 
   it("lists the modifier cards in slot order", () => {
@@ -440,7 +444,7 @@ describe("deckPanel", () => {
 
     expect(html).toContain("Modifier deck · 10 cards");
     expect(html.match(/class="deck-modifier"/g)).toHaveLength(game.modifierDeck.length);
-    expect(html).toContain("Amplify");
+    expect(html).toContain(MODIFIERS_BY_ID.get(game.modifierDeck[0]!.cardId)!.name);
     expect(html).toContain("Lv 1");
     expect(html).toContain("deck-modifier-text");
   });

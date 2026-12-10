@@ -15,7 +15,7 @@ describe("createStage", () => {
     const stage = createStage(
       config,
       createStartingNumberDeck(),
-      createStartingModifierDeck(),
+      createStartingModifierDeck(1),
       123,
     );
 
@@ -32,7 +32,7 @@ describe("createStage", () => {
 
   it("is repeatable for the same seed and leaves both decks untouched", () => {
     const numbers = createStartingNumberDeck();
-    const modifiers = createStartingModifierDeck();
+    const modifiers = createStartingModifierDeck(1);
     const numberCopy = structuredClone(numbers);
     const modifierCopy = structuredClone(modifiers);
 
@@ -82,8 +82,8 @@ describe("finalizeCast", () => {
       ]),
       numberDrawPile: numberCards([1, 2, 3, 4, 5]),
       numberDiscardPile: numberCards([6, 7]),
-      modifierDrawPile: createStartingModifierDeck().slice(0, 5),
-      modifierDiscardPile: createStartingModifierDeck().slice(5),
+      modifierDrawPile: createStartingModifierDeck(1).slice(0, 5),
+      modifierDiscardPile: createStartingModifierDeck(1).slice(5),
       targetHp: 1000,
     });
 
@@ -91,8 +91,8 @@ describe("finalizeCast", () => {
     const result = finalizeCast(referenceState(), fire, MODIFIERS);
     const next = result.nextState;
 
-    expect(result.score).toBe(92);
-    expect(next.totalDamage).toBe(92);
+    expect(result.score).toBe(95);
+    expect(next.totalDamage).toBe(95);
     expect(next.castsRemaining).toBe(3);
     expect(next.castNumber).toBe(2);
     expect(next.status).toBe("ready");
@@ -103,7 +103,7 @@ describe("finalizeCast", () => {
   });
 
   it("clears the stage and empties the hands", () => {
-    const state = { ...referenceState(), targetHp: 92 };
+    const state = { ...referenceState(), targetHp: 95 };
     const result = finalizeCast(state, fire, MODIFIERS);
 
     expect(result.nextState.status).toBe("cleared");
@@ -125,18 +125,30 @@ describe("finalizeCast", () => {
     const state = { ...referenceState(), rule: { kind: "regeneration", heal: 30 } as const };
     const result = finalizeCast(state, fire, MODIFIERS);
 
-    expect(result.nextState.totalDamage).toBe(62);
+    expect(result.nextState.totalDamage).toBe(65);
     expect(result.trace.at(-1)?.description).toBe("heals 30 HP");
   });
 
   it("does not heal a cast that clears the stage", () => {
     const state = {
       ...referenceState(),
-      targetHp: 92,
+      targetHp: 95,
       rule: { kind: "regeneration", heal: 30 } as const,
     };
 
-    expect(finalizeCast(state, fire, MODIFIERS).nextState.totalDamage).toBe(92);
+    expect(finalizeCast(state, fire, MODIFIERS).nextState.totalDamage).toBe(95);
+  });
+
+  it("passes the run's gold on to the modifiers that count it", () => {
+    const state = makeState({
+      numbers: numberCards([1, 1, 1, 1, 1]),
+      modifiers: modifierHand(["hoard", "hoard", "hoard", "hoard", "hoard"]),
+      targetHp: 1000,
+    });
+
+    // 30 gold is three tens, +2 each at level 1: 5 × (1 + 6)
+    expect(finalizeCast(state, null, MODIFIERS, { gold: 30 }).score).toBe(35);
+    expect(finalizeCast(state, null, MODIFIERS).score).toBe(5);
   });
 
   it("does not mutate the input state", () => {
@@ -158,7 +170,7 @@ describe("finalizeCast", () => {
 
 describe("independent deck cycling", () => {
   it("reshuffles only the number deck when the modifier deck has cards left", () => {
-    const modifiers: ModifierInstance[] = createStartingModifierDeck();
+    const modifiers: ModifierInstance[] = createStartingModifierDeck(1);
     const state = makeState({
       numberDrawPile: [],
       numberDiscardPile: numberCards([1, 2, 3, 4, 5]),

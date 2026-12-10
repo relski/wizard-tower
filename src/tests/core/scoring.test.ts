@@ -18,15 +18,15 @@ const referenceCast1 = () =>
   });
 
 describe("resolveCast: reference casts", () => {
-  it("scores cast 1 as 92 and gains a burn stack", () => {
+  it("scores cast 1 as 95 and gains a burn stack", () => {
     const result = resolveCast(referenceCast1(), fire, MODIFIERS);
 
-    expect(result.score).toBe(92);
-    expect(result.slots.map((slot) => slot.damage)).toEqual([16, 13, 5, 16, 17]);
+    expect(result.score).toBe(95);
+    expect(result.slots.map((slot) => slot.damage)).toEqual([16, 13, 8, 16, 17]);
     expect(result.nextState.stacks).toEqual({ burn: 1 });
   });
 
-  it("scores cast 2 with one burn stack as 93", () => {
+  it("scores cast 2 with one burn stack as 98", () => {
     const state = makeState({
       castNumber: 2,
       stacks: { burn: 1 },
@@ -40,10 +40,10 @@ describe("resolveCast: reference casts", () => {
       ]),
     });
 
-    expect(resolveCast(state, fire, MODIFIERS).score).toBe(93);
+    expect(resolveCast(state, fire, MODIFIERS).score).toBe(98);
   });
 
-  it("scores 78 when Underdog and Crescendo swap, proving the assignment matters", () => {
+  it("scores 81 when Underdog and Crescendo swap, proving the assignment matters", () => {
     const state = makeState({
       numbers: numberCards([6, 7, 4, 2, 5]),
       modifiers: modifierHand([
@@ -55,35 +55,32 @@ describe("resolveCast: reference casts", () => {
       ]),
     });
 
-    expect(resolveCast(state, fire, MODIFIERS).score).toBe(78);
+    expect(resolveCast(state, fire, MODIFIERS).score).toBe(81);
   });
 
-  it("scores 82 when slot 1 is sealed", () => {
+  it("scores 85 when slot 1 is sealed", () => {
     const state = makeState({
       ...referenceCast1(),
       rule: { kind: "sealedSlot", slot: 0 },
     });
     const result = resolveCast(state, fire, MODIFIERS);
 
-    expect(result.score).toBe(82);
+    expect(result.score).toBe(85);
     expect(result.slots[0]?.sealed).toBe(true);
     expect(result.slots[0]?.damage).toBe(6);
   });
 
-  it("scores 75 with half value above 5", () => {
+  it("scores 78 with half value above 5", () => {
     const state = makeState({
-      numbers: numberCards([3, 3, 4, 2, 5]),
-      modifiers: modifierHand([
-        "high_roller",
-        "amplify",
-        "pierce",
-        "underdog",
-        "crescendo",
-      ]),
+      ...referenceCast1(),
       rule: { kind: "halfValueAbove", threshold: 5 },
     });
+    const result = resolveCast(state, fire, MODIFIERS);
 
-    expect(resolveCast(state, fire, MODIFIERS).score).toBe(75);
+    // the 6 and the 7 become 3 and 3: High Roller no longer fires, and Amplify adds to the 3
+    expect(result.slots.map((slot) => slot.number)).toEqual([3, 3, 4, 2, 5]);
+    expect(result.slots.map((slot) => slot.damage)).toEqual([3, 9, 8, 16, 17]);
+    expect(result.score).toBe(78);
   });
 });
 
@@ -91,15 +88,15 @@ describe("resolveCast: element effects", () => {
   it("applies the element once after the five-slot sum", () => {
     const result = resolveCast(referenceCast1(), fire, MODIFIERS);
 
-    // the five slots total 67 before Fire's +25
-    expect(result.trace.find((step) => step.source === "Fire")?.total).toBe(92);
+    // the five slots total 70 before Fire's +25
+    expect(result.trace.find((step) => step.source === "Fire")?.total).toBe(95);
   });
 
   it("silences the element and gains no stack", () => {
     const state = makeState({ ...referenceCast1(), rule: { kind: "silenceElement" } });
     const result = resolveCast(state, fire, MODIFIERS);
 
-    expect(result.score).toBe(67);
+    expect(result.score).toBe(70);
     expect(result.nextState.stacks).toEqual({});
   });
 
@@ -107,21 +104,21 @@ describe("resolveCast: element effects", () => {
     const state = makeState({
       castNumber: 2,
       numbers: numberCards([5, 5, 5, 5, 5]),
-      modifiers: modifierHand(["steady", "steady", "steady", "steady", "steady"]),
+      modifiers: modifierHand(["amplify", "amplify", "amplify", "amplify", "amplify"]),
     });
 
-    // 9 per slot = 45, Ice +15 = 60, ×3 = 180
-    expect(resolveCast(state, ice, MODIFIERS).score).toBe(180);
+    // 11 per slot = 55, Ice +15 = 70, ×3 = 210
+    expect(resolveCast(state, ice, MODIFIERS).score).toBe(210);
   });
 
   it("Earth counts numbers 1 to 3 in the five-number hand", () => {
     const state = makeState({
       numbers: numberCards([1, 2, 3, 4, 5]),
-      modifiers: modifierHand(["steady", "steady", "steady", "steady", "steady"]),
+      modifiers: modifierHand(["amplify", "amplify", "amplify", "amplify", "amplify"]),
     });
 
-    // 35 across the slots, Earth +20, then +5 for each of 1, 2 and 3 = 70
-    expect(resolveCast(state, earth, MODIFIERS).score).toBe(70);
+    // 45 across the slots, Earth +20, then +5 for each of 1, 2 and 3 = 80
+    expect(resolveCast(state, earth, MODIFIERS).score).toBe(80);
   });
 
   it("Lightning's chance effect is left out of a preview", () => {
@@ -134,23 +131,27 @@ describe("resolveCast: element effects", () => {
 });
 
 describe("resolveCast: boss rules", () => {
-  it("armor takes damage after slots and element, and Armorbreaker reduces it", () => {
+  it("armor takes damage after the slots and the element", () => {
     const state = makeState({
       rule: { kind: "armor", value: 20 },
       numbers: numberCards([5, 5, 5, 5, 5]),
-      modifiers: modifierHand([
-        "armorbreaker",
-        "steady",
-        "steady",
-        "steady",
-        "steady",
-      ]),
+      modifiers: modifierHand(["amplify", "amplify", "amplify", "amplify", "amplify"]),
     });
     const result = resolveCast(state, null, MODIFIERS);
 
-    // 5 + 4×9 = 41, armor 20 minus 5 ignored takes 15
-    expect(result.score).toBe(26);
-    expect(result.trace.at(-1)?.description).toBe("armor takes 15");
+    // 5 × 11 = 55, armor takes 20
+    expect(result.score).toBe(35);
+    expect(result.trace.at(-1)?.description).toBe("armor takes 20");
+  });
+
+  it("armor never takes more than the damage dealt", () => {
+    const state = makeState({
+      rule: { kind: "armor", value: 500 },
+      numbers: numberCards([1, 1, 1, 1, 1]),
+      modifiers: modifierHand(["amplify", "amplify", "amplify", "amplify", "amplify"]),
+    });
+
+    expect(resolveCast(state, null, MODIFIERS).score).toBe(0);
   });
 
   it("half first cast halves only cast 1", () => {
@@ -161,8 +162,8 @@ describe("resolveCast: boss rules", () => {
       rule: { kind: "halfFirstCast" },
     });
 
-    expect(resolveCast(first, fire, MODIFIERS).score).toBe(46);
-    expect(resolveCast(second, fire, MODIFIERS).score).toBe(92);
+    expect(resolveCast(first, fire, MODIFIERS).score).toBe(47);
+    expect(resolveCast(second, fire, MODIFIERS).score).toBe(95);
   });
 });
 
@@ -221,20 +222,17 @@ describe("resolveCast: modifier conditions", () => {
     expect(result.score).toBe(55);
   });
 
-  it("fires firstCast only on cast 1", () => {
+  it("marks a chance card as pending in a preview, but never in a real cast", () => {
     const state = makeState({
-      modifiers: modifierHand([
-        "first_blood",
-        "first_blood",
-        "first_blood",
-        "first_blood",
-        "first_blood",
-      ]),
+      numbers: numberCards([1, 2, 3, 4, 5]),
+      modifiers: modifierHand(["critical", "amplify", "amplify", "amplify", "amplify"]),
     });
+    const preview = previewCast(state, null, MODIFIERS);
+    const cast = resolveCast(state, null, MODIFIERS);
 
-    // 1+2+3+4+5 = 15, +8 per slot = 55 on cast 1; 15 afterwards
-    expect(resolveCast(state, null, MODIFIERS).score).toBe(55);
-    expect(resolveCast({ ...state, castNumber: 2 }, null, MODIFIERS).score).toBe(15);
+    expect(preview.slots[0]).toMatchObject({ active: false, pending: true, damage: 1 });
+    expect(preview.slots[1]).toMatchObject({ active: true, pending: false });
+    expect(cast.slots.every((slot) => !slot.pending)).toBe(true);
   });
 
   it("fires everyNthCast on the matching cast", () => {
@@ -246,13 +244,25 @@ describe("resolveCast: modifier conditions", () => {
     expect(resolveCast(state, null, MODIFIERS).score).toBe(65);
   });
 
-  it("Reforge raises the paired number before conditions", () => {
+  it("Warmup adds a bonus for every cast already made, and nothing on cast 1", () => {
     const state = makeState({
-      numbers: numberCards([4, 4, 4, 4, 4]),
-      modifiers: modifierHand(["reforge", "reforge", "reforge", "reforge", "reforge"]),
+      numbers: numberCards([1, 2, 3, 4, 5]),
+      modifiers: modifierHand(["warmup", "warmup", "warmup", "warmup", "warmup"]),
     });
 
-    expect(resolveCast(state, null, MODIFIERS).score).toBe(25);
+    // cast 1: nothing made yet. cast 3: two casts made, +8 per slot at level 1
+    expect(resolveCast(state, null, MODIFIERS).score).toBe(15);
+    expect(resolveCast({ ...state, castNumber: 3 }, null, MODIFIERS).score).toBe(55);
+  });
+
+  it("Mimic makes the slot count as the hand's highest number", () => {
+    const state = makeState({
+      numbers: numberCards([1, 2, 3, 4, 5]),
+      modifiers: modifierHand(["mimic", "mimic", "mimic", "mimic", "mimic"]),
+    });
+
+    // each slot counts as the 5, plus 2 at level 1
+    expect(resolveCast(state, null, MODIFIERS).score).toBe(35);
   });
 
   it("does not mutate the input state", () => {
@@ -273,8 +283,8 @@ describe("previewCast: breakdown", () => {
   it("splits cast 1 into the slot total and the element's bonus", () => {
     const preview = previewCast(referenceCast1(), fire, MODIFIERS);
 
-    expect(preview.total).toBe(92);
-    expect(preview.slotTotal).toBe(67);
+    expect(preview.total).toBe(95);
+    expect(preview.slotTotal).toBe(70);
     expect(preview.elementBonus).toBe(25);
     expect(preview.ruleAdjustment).toBe(0);
   });
@@ -283,9 +293,9 @@ describe("previewCast: breakdown", () => {
     const state = makeState({ ...referenceCast1(), rule: { kind: "silenceElement" } });
     const preview = previewCast(state, fire, MODIFIERS);
 
-    expect(preview.slotTotal).toBe(67);
+    expect(preview.slotTotal).toBe(70);
     expect(preview.elementBonus).toBe(0);
-    expect(preview.total).toBe(67);
+    expect(preview.total).toBe(70);
   });
 
   it("reports what armor and half first cast take after the element", () => {
@@ -300,12 +310,12 @@ describe("previewCast: breakdown", () => {
       MODIFIERS,
     );
 
-    // 67 + 25 = 92, then armor takes 20 and halving takes 46
+    // 70 + 25 = 95, then armor takes 20 and halving takes 48
     expect(armor.elementBonus).toBe(25);
     expect(armor.ruleAdjustment).toBe(-20);
-    expect(armor.total).toBe(72);
-    expect(half.ruleAdjustment).toBe(-46);
-    expect(half.total).toBe(46);
+    expect(armor.total).toBe(75);
+    expect(half.ruleAdjustment).toBe(-48);
+    expect(half.total).toBe(47);
   });
 
   it("adds up: slot total, element bonus and rule adjustment make the total", () => {

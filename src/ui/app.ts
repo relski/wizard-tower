@@ -24,7 +24,7 @@ import {
 } from "./audio/music";
 import { playSound, toggleMuted } from "./audio/sound";
 import { hpLabel } from "./components/enemy-panel";
-import { startingDecksPopup } from "./components/start-popup";
+import { REROLL_LIMIT, startingDecksPopup } from "./components/start-popup";
 import { DEFAULT_TAB, isTabName } from "./components/tab-section";
 import type { TabName } from "./components/tab-section";
 import { enableModifierDrag } from "./drag";
@@ -51,7 +51,10 @@ function view(game: Game, ui: UiState): string {
   }
 
   // after the element is chosen, a popup shows the starting decks over the first stage
-  const popup = ui.startingDecksOpen && game.stage !== null ? startingDecksPopup(game) : "";
+  const popup =
+    ui.startingDecksOpen && game.stage !== null
+      ? startingDecksPopup(game, ui.rerollsLeft)
+      : "";
 
   return `<main class="game">${screen}${popup}</main>`;
 }
@@ -72,6 +75,8 @@ export function mountApp(root: HTMLElement): void {
   let pickElement: string | null = null;
   // The starting decks popup, shown over the first stage after the element is chosen.
   let startingDecksOpen = false;
+  // How many start-screen re-rolls are left. A new run resets it when the element is picked.
+  let rerollsLeft = REROLL_LIMIT;
   // The selected tab of the stage screen. It goes back to the default after every finalize and
   // when a stage starts, but not when a modifier is selected or assigned.
   let activeTab: TabName = DEFAULT_TAB;
@@ -222,6 +227,7 @@ export function mountApp(root: HTMLElement): void {
       shopTab,
       pickElement,
       startingDecksOpen,
+      rerollsLeft,
       selectedModifier,
       deal,
     });
@@ -319,6 +325,7 @@ export function mountApp(root: HTMLElement): void {
       case "pick":
         activeTab = DEFAULT_TAB;
         startingDecksOpen = true;
+        rerollsLeft = REROLL_LIMIT;
         selectedModifier = null;
         playSound("tap");
         pick(button.dataset.id ?? "");
@@ -330,7 +337,13 @@ export function mountApp(root: HTMLElement): void {
         break;
       case "reroll":
         // a new seed with the same element: the starting decks and the first enemy are rolled
-        // again, and the popup stays open to show them
+        // again, and the popup stays open to show them. The re-roll budget is small so the start
+        // screen cannot be used to fish for a much stronger deck.
+        if (rerollsLeft <= 0) {
+          break;
+        }
+
+        rerollsLeft -= 1;
         activeTab = DEFAULT_TAB;
         selectedModifier = null;
         playSound("tap");
@@ -388,6 +401,7 @@ export function mountApp(root: HTMLElement): void {
         shopTab = DEFAULT_SHOP_TAB;
         pickElement = null;
         startingDecksOpen = false;
+        rerollsLeft = REROLL_LIMIT;
         selectedModifier = null;
         restart();
         break;
@@ -398,6 +412,7 @@ export function mountApp(root: HTMLElement): void {
           shopTab = DEFAULT_SHOP_TAB;
           pickElement = null;
           startingDecksOpen = false;
+          rerollsLeft = REROLL_LIMIT;
           selectedModifier = null;
           restart();
         }

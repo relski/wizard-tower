@@ -1,23 +1,21 @@
 import type { ModifierInstance } from "../core/types";
-import { STARTER_MODIFIER_IDS } from "./cards/modifiers";
+import { shuffle } from "../core/rng";
+import { MODIFIERS } from "./cards/modifiers";
 
-// The starting modifier deck: two level-1 instances of each starter definition, ten in all.
-// Instance ids are stable and only need to be unique inside a run; new shop purchases continue
-// the same numbering with Game.nextInstanceNumber.
-const COPIES_PER_DEFINITION = 2;
+// The starting modifier deck: ten distinct level-1 definitions drawn from the whole pool. The run's
+// seed chooses them, so the same seed always gives the same deck and a Re-roll gives a new one.
+// Instance ids are stable and only need to be unique inside a run; new shop purchases continue the
+// same numbering with Game.nextInstanceNumber.
+const STARTER_DECK_SIZE = 10;
 
-export function createStartingModifierDeck(): ModifierInstance[] {
-  const deck: ModifierInstance[] = [];
-  let instanceNumber = 1;
+export function createStartingModifierDeck(seed: number): ModifierInstance[] {
+  const rolled = shuffle(MODIFIERS, seed);
 
-  for (const cardId of STARTER_MODIFIER_IDS) {
-    for (let copy = 0; copy < COPIES_PER_DEFINITION; copy++) {
-      deck.push({ instanceId: `m${instanceNumber}`, cardId, level: 1 });
-      instanceNumber += 1;
-    }
-  }
-
-  return deck;
+  return rolled.cards.slice(0, STARTER_DECK_SIZE).map((card, index) => ({
+    instanceId: `m${index + 1}`,
+    cardId: card.id,
+    level: 1 as const,
+  }));
 }
 
 // the next instance number a run should use for a shop purchase

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createShopOffers } from "../../core/run";
 import { MODIFIERS } from "../../data/cards/modifiers";
+import { BOSS_RULES } from "../../data/stages/bosses";
 import { applyFinalize, applyPick, createGame } from "../../state/game";
 import type { Game } from "../../state/game";
 import { SAVE_VERSION, deserializeGame, isSaveable, serializeGame } from "../../state/save";
@@ -46,6 +47,21 @@ describe("serializeGame and deserializeGame", () => {
     const loaded = deserializeGame(JSON.parse(JSON.stringify(saved)));
 
     expect(loaded).toEqual(game);
+  });
+
+  it("round-trips a run using each boss rule", () => {
+    for (const rule of BOSS_RULES) {
+      const game = started(321);
+
+      if (game.stage === null) {
+        throw new Error("Expected a started run to have a stage");
+      }
+
+      game.stage.rule = rule;
+      const loaded = deserializeGame(JSON.parse(JSON.stringify(serializeGame(game, 1))));
+
+      expect(loaded?.stage?.rule).toEqual(rule);
+    }
   });
 
   it("round-trips a shop run with its offers", () => {

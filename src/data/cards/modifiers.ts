@@ -1,7 +1,8 @@
 import type { ModifierDefinition } from "../../core/types";
 
-// The 34 modifier definitions. Level values are per instance level: [level 1, level 2, level 3].
-// Every definition has one effect; the engine applies flat additions before multipliers.
+// The 42 modifier definitions. Level values are per instance level: [level 1, level 2, level 3].
+// A modifier changes only the damage of its own slot, and every definition has one effect, so a
+// multiplier only ever multiplies the slot's number: multipliers are big for that reason.
 // The numbers are starting values for the dual-deck scoring model, not final balance.
 
 const levels = (one: number, two: number, three: number): readonly [number, number, number] =>
@@ -29,34 +30,21 @@ export const pierce: ModifierDefinition = {
   effects: [
     {
       condition: { kind: "always" },
-      action: { kind: "mulDamage", values: levels(1.25, 1.4, 1.55) },
+      action: { kind: "mulDamage", values: levels(2, 2.5, 3) },
       text: "×{v} slot damage",
     },
   ],
 };
 
-export const reforge: ModifierDefinition = {
-  id: "reforge",
-  name: "Reforge",
+export const mimic: ModifierDefinition = {
+  id: "mimic",
+  name: "Mimic",
   type: "modifier",
   effects: [
     {
       condition: { kind: "always" },
-      action: { kind: "addNumber", values: levels(1, 2, 3) },
-      text: "Add +{v} to the paired number before other checks",
-    },
-  ],
-};
-
-export const steady: ModifierDefinition = {
-  id: "steady",
-  name: "Steady",
-  type: "modifier",
-  effects: [
-    {
-      condition: { kind: "always" },
-      action: { kind: "addDamage", values: levels(4, 6, 8) },
-      text: "+{v} damage",
+      action: { kind: "mimicHighest", values: levels(2, 4, 6) },
+      text: "Counts as the hand's highest number, +{v}",
     },
   ],
 };
@@ -69,7 +57,7 @@ export const highRoller: ModifierDefinition = {
     {
       condition: { kind: "numberAtLeast", value: 6 },
       action: { kind: "addDamage", values: levels(10, 16, 22) },
-      text: "+{v} if the number is 6 or 7",
+      text: "+{v} if the number is 6 or higher",
     },
   ],
 };
@@ -120,7 +108,7 @@ export const precision: ModifierDefinition = {
   effects: [
     {
       condition: { kind: "numberEquals", value: 4 },
-      action: { kind: "mulDamage", values: levels(1.5, 1.75, 2) },
+      action: { kind: "mulDamage", values: levels(4, 5, 6) },
       text: "×{v} if the number is 4",
     },
   ],
@@ -132,8 +120,8 @@ export const critical: ModifierDefinition = {
   type: "modifier",
   effects: [
     {
-      condition: { kind: "chance", pValues: [0.2, 0.25, 0.3] },
-      action: { kind: "mulDamage", values: levels(2, 2, 2) },
+      condition: { kind: "chance", pValues: [0.35, 0.4, 0.45] },
+      action: { kind: "mulDamage", values: levels(4, 4, 5) },
       text: "{p}% chance of ×{v} slot damage",
     },
   ],
@@ -145,9 +133,39 @@ export const jackpot: ModifierDefinition = {
   type: "modifier",
   effects: [
     {
-      condition: { kind: "chance", pValues: [0.1, 0.15, 0.2] },
-      action: { kind: "mulDamage", values: levels(3, 3, 3) },
+      condition: { kind: "chance", pValues: [0.15, 0.2, 0.25] },
+      action: { kind: "mulDamage", values: levels(8, 8, 10) },
       text: "{p}% chance of ×{v} slot damage",
+    },
+  ],
+};
+
+export const spread: ModifierDefinition = {
+  id: "spread",
+  name: "Spread",
+  type: "modifier",
+  effects: [
+    {
+      condition: { kind: "always" },
+      action: { kind: "addDamagePer", unit: { kind: "handSpread" }, values: levels(2, 3, 4) },
+      text: "+{v} per point between the hand's highest and lowest number",
+    },
+  ],
+};
+
+export const heft: ModifierDefinition = {
+  id: "heft",
+  name: "Heft",
+  type: "modifier",
+  effects: [
+    {
+      condition: { kind: "always" },
+      action: {
+        kind: "addDamagePer",
+        unit: { kind: "numbersAtLeast", value: 6 },
+        values: levels(4, 6, 8),
+      },
+      text: "+{v} per number of 6 or higher in the hand",
     },
   ],
 };
@@ -189,6 +207,32 @@ export const crescendo: ModifierDefinition = {
       condition: { kind: "slotAtLeast", slot: 3 },
       action: { kind: "addDamage", values: levels(12, 18, 24) },
       text: "+{v} in slot 4 or 5",
+    },
+  ],
+};
+
+export const climb: ModifierDefinition = {
+  id: "climb",
+  name: "Climb",
+  type: "modifier",
+  effects: [
+    {
+      condition: { kind: "always" },
+      action: { kind: "addDamagePer", unit: { kind: "slotPosition" }, values: levels(2, 3, 4) },
+      text: "+{v} for each step of the slot's position (slot 5 counts five times)",
+    },
+  ],
+};
+
+export const homecoming: ModifierDefinition = {
+  id: "homecoming",
+  name: "Homecoming",
+  type: "modifier",
+  effects: [
+    {
+      condition: { kind: "numberEqualsSlotNumber" },
+      action: { kind: "addDamage", values: levels(16, 24, 32) },
+      text: "+{v} if the number equals its slot number (1 to 5)",
     },
   ],
 };
@@ -245,15 +289,58 @@ export const mirror: ModifierDefinition = {
   ],
 };
 
-export const chainReaction: ModifierDefinition = {
-  id: "chain_reaction",
-  name: "Chain Reaction",
+export const complement: ModifierDefinition = {
+  id: "complement",
+  name: "Complement",
   type: "modifier",
   effects: [
     {
-      condition: { kind: "damageHigherThanPrevious" },
-      action: { kind: "addDamage", values: levels(5, 8, 12) },
-      text: "+{v} if this slot's damage is higher than the previous slot's",
+      condition: { kind: "sumWithPreviousEquals", value: 8 },
+      action: { kind: "addDamage", values: levels(18, 27, 36) },
+      text: "+{v} if this number and the previous slot's number add up to 8",
+    },
+  ],
+};
+
+export const doublet: ModifierDefinition = {
+  id: "doublet",
+  name: "Doublet",
+  type: "modifier",
+  effects: [
+    {
+      condition: { kind: "adjacentSameNumber" },
+      action: { kind: "addDamage", values: levels(24, 36, 48) },
+      text: "+{v} if an adjacent slot has the same number",
+    },
+  ],
+};
+
+export const cluster: ModifierDefinition = {
+  id: "cluster",
+  name: "Cluster",
+  type: "modifier",
+  effects: [
+    {
+      condition: { kind: "neighborhoodAverageAtLeast", value: 5 },
+      action: { kind: "addDamage", values: levels(12, 18, 24) },
+      text: "+{v} if this number and its neighbors average 5 or more",
+    },
+  ],
+};
+
+export const contrast: ModifierDefinition = {
+  id: "contrast",
+  name: "Contrast",
+  type: "modifier",
+  effects: [
+    {
+      condition: { kind: "always" },
+      action: {
+        kind: "addDamagePer",
+        unit: { kind: "differenceFromPrevious" },
+        values: levels(2, 3, 4),
+      },
+      text: "+{v} per point of difference from the previous slot's number",
     },
   ],
 };
@@ -338,19 +425,6 @@ export const exactPair: ModifierDefinition = {
   ],
 };
 
-export const triplicate: ModifierDefinition = {
-  id: "triplicate",
-  name: "Triplicate",
-  type: "modifier",
-  effects: [
-    {
-      condition: { kind: "appearsAtLeast", count: 3 },
-      action: { kind: "addDamage", values: levels(20, 30, 40) },
-      text: "+{v} if this number appears at least three times",
-    },
-  ],
-};
-
 export const spectrum: ModifierDefinition = {
   id: "spectrum",
   name: "Spectrum",
@@ -360,6 +434,19 @@ export const spectrum: ModifierDefinition = {
       condition: { kind: "allNumbersDifferent" },
       action: { kind: "addDamage", values: levels(15, 22, 30) },
       text: "+{v} if all five numbers are different",
+    },
+  ],
+};
+
+export const straight: ModifierDefinition = {
+  id: "straight",
+  name: "Straight",
+  type: "modifier",
+  effects: [
+    {
+      condition: { kind: "handHasRun", length: 3 },
+      action: { kind: "addDamage", values: levels(12, 18, 24) },
+      text: "+{v} if the hand has three consecutive values",
     },
   ],
 };
@@ -403,56 +490,90 @@ export const triad: ModifierDefinition = {
   ],
 };
 
-// ---------------------------------------------------------------- element, stage and armor
-
-export const conduit: ModifierDefinition = {
-  id: "conduit",
-  name: "Conduit",
+export const warmup: ModifierDefinition = {
+  id: "warmup",
+  name: "Warmup",
   type: "modifier",
   effects: [
     {
-      condition: { kind: "elementActive" },
-      action: { kind: "addDamage", values: levels(5, 8, 12) },
-      text: "+{v} if the element is active",
+      condition: { kind: "always" },
+      action: { kind: "addDamagePer", unit: { kind: "castsMade" }, values: levels(4, 5, 6) },
+      text: "+{v} per cast already made in this stage",
     },
   ],
 };
 
-export const resonance: ModifierDefinition = {
-  id: "resonance",
-  name: "Resonance",
+// ---------------------------------------------------------------- stage and deck state
+
+export const finisher: ModifierDefinition = {
+  id: "finisher",
+  name: "Finisher",
   type: "modifier",
   effects: [
     {
-      condition: { kind: "elementActive" },
-      action: { kind: "mulDamage", values: levels(1.15, 1.25, 1.35) },
-      text: "×{v} slot damage if the element is active",
+      condition: { kind: "enemyBelowHalfHp" },
+      action: { kind: "addDamage", values: levels(14, 20, 26) },
+      text: "+{v} if the enemy has less than half its HP left",
     },
   ],
 };
 
-export const firstBlood: ModifierDefinition = {
-  id: "first_blood",
-  name: "First Blood",
+export const ambush: ModifierDefinition = {
+  id: "ambush",
+  name: "Ambush",
   type: "modifier",
   effects: [
     {
-      condition: { kind: "firstCast" },
-      action: { kind: "addDamage", values: levels(8, 12, 16) },
-      text: "+{v} on the first cast of a stage",
+      condition: { kind: "enemyAtLeastHalfHp" },
+      action: { kind: "addDamage", values: levels(14, 20, 26) },
+      text: "+{v} while the enemy has at least half its HP left",
     },
   ],
 };
 
-export const armorbreaker: ModifierDefinition = {
-  id: "armorbreaker",
-  name: "Armorbreaker",
+export const austerity: ModifierDefinition = {
+  id: "austerity",
+  name: "Austerity",
   type: "modifier",
   effects: [
     {
-      condition: { kind: "armorPresent" },
-      action: { kind: "reduceArmor", values: levels(5, 8, 12) },
-      text: "Ignore {v} points of the boss's armor this cast",
+      condition: { kind: "always" },
+      action: {
+        kind: "addDamagePer",
+        unit: { kind: "modifierDeckBelow", size: 12 },
+        values: levels(2, 3, 4),
+      },
+      text: "+{v} per modifier card below 12 in your deck",
+    },
+  ],
+};
+
+export const paredDown: ModifierDefinition = {
+  id: "pared_down",
+  name: "Pared Down",
+  type: "modifier",
+  effects: [
+    {
+      condition: { kind: "always" },
+      action: {
+        kind: "addDamagePer",
+        unit: { kind: "numberDeckBelow", size: 16 },
+        values: levels(2, 3, 4),
+      },
+      text: "+{v} per number card below 16 in your deck",
+    },
+  ],
+};
+
+export const hoard: ModifierDefinition = {
+  id: "hoard",
+  name: "Hoard",
+  type: "modifier",
+  effects: [
+    {
+      condition: { kind: "always" },
+      action: { kind: "addDamagePer", unit: { kind: "goldPer", size: 10 }, values: levels(2, 3, 4) },
+      text: "+{v} per 10 gold held",
     },
   ],
 };
@@ -460,8 +581,7 @@ export const armorbreaker: ModifierDefinition = {
 export const MODIFIERS: readonly ModifierDefinition[] = [
   amplify,
   pierce,
-  reforge,
-  steady,
+  mimic,
   highRoller,
   underdog,
   oddSpark,
@@ -469,41 +589,41 @@ export const MODIFIERS: readonly ModifierDefinition[] = [
   precision,
   critical,
   jackpot,
+  spread,
+  heft,
   opener,
   centerStage,
   crescendo,
+  climb,
+  homecoming,
   momentum,
   backbeat,
   sequence,
   mirror,
-  chainReaction,
+  complement,
+  doublet,
+  cluster,
+  contrast,
   pairBond,
   loneWolf,
   apex,
   bedrock,
   ladder,
   exactPair,
-  triplicate,
   spectrum,
+  straight,
   overtake,
   pulse,
   triad,
-  conduit,
-  resonance,
-  firstBlood,
-  armorbreaker,
+  warmup,
+  finisher,
+  ambush,
+  austerity,
+  paredDown,
+  hoard,
 ];
 
 export const MODIFIERS_BY_ID = new Map(MODIFIERS.map((card) => [card.id, card]));
-
-// Two copies of each of these five are the starting modifier deck.
-export const STARTER_MODIFIER_IDS = [
-  "amplify",
-  "pierce",
-  "high_roller",
-  "underdog",
-  "crescendo",
-] as const;
 
 // one line of text for the UI, at the given instance level
 export function describeModifier(card: ModifierDefinition, level: 1 | 2 | 3): string {

@@ -73,7 +73,7 @@ export type CastReport = {
 // pure functions: each takes a game and returns the next one
 
 export function createGame(seed: number): Game {
-  const modifierDeck = createStartingModifierDeck();
+  const modifierDeck = createStartingModifierDeck(seed);
 
   return {
     phase: "pick",
@@ -265,7 +265,7 @@ export function applyFinalize(game: Game): Game {
   }
 
   const castNumber = game.stage.castNumber;
-  const result = finalizeCast(game.stage, game.element, MODIFIERS);
+  const result = finalizeCast(game.stage, game.element, MODIFIERS, { gold: game.gold });
   const stage = result.nextState;
   const lastStage = game.stageIndex === BOSS_STAGE_INDEX;
 
@@ -473,7 +473,7 @@ export function previewOf(game: Game): CastPreview | null {
     return null;
   }
 
-  return previewCast(game.stage, game.element, MODIFIERS);
+  return previewCast(game.stage, game.element, MODIFIERS, { gold: game.gold });
 }
 
 // the store: holds the current game and tells listeners when it changes

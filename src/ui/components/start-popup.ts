@@ -2,8 +2,13 @@ import type { ModifierLevel } from "../../core/types";
 import type { Game } from "../../state/game";
 import { modifierRow } from "./card-faces";
 
-// Groups the starting modifier deck by definition and level, so two identical copies read as one
-// row ("Amplify ×2", Lv 1). The rows are the same ones the Decks tab shows.
+// How many times the start popup lets the player re-roll the run before the first cast. The deck
+// is random, so the budget keeps the start screen from being an unlimited mulligan.
+export const REROLL_LIMIT = 3;
+
+// Groups the starting modifier deck by definition and level, so identical copies (from a shop
+// purchase later) read as one row ("Amplify ×2", Lv 1). The rows are the same ones the Decks tab
+// shows.
 function modifierRows(game: Game): string {
   const groups = new Map<string, { cardId: string, level: ModifierLevel, count: number }>();
 
@@ -26,8 +31,9 @@ function modifierRows(game: Game): string {
 // The popup shown after the element is chosen: what the run starts with, the number deck and the
 // modifier deck. Each cast draws five numbers and five modifiers, so the player is told both
 // decks before the first cast. (The element is the one just picked, and is on the Decks tab.)
-// Re-roll starts a new seed with the same element; the seed is shown so the run can be repeated.
-export function startingDecksPopup(game: Game): string {
+// Re-roll starts a new seed with the same element; the seed is shown so the run can be repeated,
+// and the player has REROLL_LIMIT re-rolls.
+export function startingDecksPopup(game: Game, rerollsLeft: number): string {
   if (game.element === null) {
     return "";
   }
@@ -53,7 +59,7 @@ export function startingDecksPopup(game: Game): string {
         <p class="muted">Seed ${game.startSeed}</p>
         <div class="modal-actions">
           <button class="action-primary" data-action="start-run">Start</button>
-          <button class="action-secondary" data-action="reroll">Re-roll</button>
+          <button class="action-secondary" data-action="reroll" ${rerollsLeft <= 0 ? "disabled" : ""}>Re-roll (${rerollsLeft} left)</button>
         </div>
       </div>
     </div>`;

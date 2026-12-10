@@ -1,10 +1,11 @@
 # Wizard Tower: Prototype Project Document
 
-Working title. Browser game, TypeScript, mobile-first. Draft v0.1, December 8, 2026.
+Working title. Browser game, TypeScript, mobile-first. Draft v0.2, December 10, 2026.
 
 Version history:
 
 - v0.1 initial prototype
+- v0.2 modifier pool reworked: every modifier changes only its own slot, 42 definitions
 
 ## 1. Pitch
 
@@ -40,8 +41,8 @@ Success criteria:
 ### Run start
 
 1. Pick one element; it stays outside both decks and cannot be removed or reordered.
-2. Receive the starting number deck (14 cards) and the starting modifier deck (10 instances).
-3. A popup shows the element, the starting modifier deck, the number-deck summary and the run's seed. Start begins play; Re-roll starts a new seed with the same element, which rolls a new modifier arrangement and first enemy.
+2. Receive the starting number deck (14 cards) and the starting modifier deck (10 random instances).
+3. A popup shows the element, the starting modifier deck, the number-deck summary and the run's seed. Start begins play; Re-roll starts a new seed with the same element, which rolls a new modifier deck and first enemy. The player has three Re-rolls before the first cast.
 
 ### Number deck
 
@@ -49,7 +50,7 @@ The starting number deck has two copies of each value from 1 to 7: 14 cards. Num
 
 ### Modifier deck and levels
 
-The starting modifier deck has 10 instances: two copies of each of Amplify, Pierce, High Roller, Underdog and Crescendo. That allows two full casts before the first reshuffle and five basic patterns to learn.
+The starting modifier deck has 10 level-1 instances, each a distinct definition drawn from the 42-card pool by the run's seed. The 10-card size still allows two full casts before the first reshuffle. The shop adds and removes copies as usual, so duplicates only enter after a purchase. The roll is shown before the first cast, and Re-roll is capped at three so the start screen cannot be used to fish for a much stronger deck.
 
 A modifier instance has a level from 1 to 3. Level 1 is the base effect, level 2 improves it and level 3 is the maximum. Upgrading one copy does not upgrade the other copies of the same definition. Buying a modifier adds a new instance to the deck; it does not take a permanent slot. Only five are drawn per cast, so a larger modifier deck trades consistency for variety. The modifier deck must keep at least **five** instances.
 
@@ -67,13 +68,13 @@ A modifier instance has a level from 1 to 3. Level 1 is the base effect, level 2
 
 The engine resolves a cast in this fixed order:
 
-1. **Effective number.** Start with the number card's value. A stage rule such as half value above a threshold changes it before modifiers. Reforge then adds its bonus to the paired number.
-2. **Slot effects.** For each slot, resolve the assigned modifier. Flat additions are applied before that modifier's multiplier. A conditional modifier that does not activate leaves the slot with its number value, not zero.
-3. **Hand and neighbor conditions.** Conditions that compare the five numbers use the five **base** number values from the hand, before modifiers. Reforge only changes the slot it is paired with. Neighbor conditions use the base number of the previous slot.
-4. **Slot sum.** Add the five slot damage values. Scores are whole numbers: floor after every multiplication.
+1. **Effective number.** Start with the number card's value. A stage rule such as half value above a threshold or even halved changes it before modifiers, and chaos lowers one seeded slot's number by 2. Mimic, the one modifier that rewrites a number, then makes the slot count as the hand's highest number (at half value if the rule applies to it).
+2. **Slot effects.** For each slot, resolve the assigned modifier. A modifier only ever changes the damage of its own slot, and slots do not read each other's modifiers or damage. A conditional modifier that does not activate leaves the slot with its number value, not zero. Slot boss rules can seal the modifier (sealed slot, disruption), cap its multiplier (Iron Will) or block the slot's damage after the modifier resolves (Ancient Ward).
+3. **Hand and neighbor conditions.** Conditions that compare the five numbers use the five **base** number values from the hand, before modifiers. Mimic only changes the slot it is on. Neighbor conditions use the base numbers of the neighboring slots. Stage and run counts (the enemy's HP, the casts made, the deck sizes and the run's gold) are read as they are when the cast starts.
+4. **Slot sum.** Add the five slot damage values. Shadow Veil then zeroes the highest-damage slot, and Punishment adds +5 to slots whose number appears once and −5 to slots whose number repeats. Scores are whole numbers: floor after every multiplication.
 5. **Element.** Apply the chosen element's cast-level effect once to the combined total. A silenced element does nothing.
-6. **Boss rule.** Apply armor, half first cast and any other rule that changes the combined total. Sealed slot and half value are applied in the slot steps.
-7. **Stage bookkeeping.** Add the damage, update casts remaining, determine clear or fail, pay gold on a clear, apply regeneration when the stage continues, and open the shop.
+6. **Boss rule.** Apply the cast-total rules in their fixed order: armor, half first cast, reflection, fortified, enrage, last stand, arcane barrier, unstable magic. Sealed slot, half value, even halved, chaos, disruption, ancient ward, iron will, shadow veil and punishment are applied in the slot steps.
+7. **Stage bookkeeping.** Add the damage, update casts remaining, determine clear or fail, pay gold on a clear, apply regeneration or blood pact when the stage continues, and open the shop.
 
 There is no channel-size multiplier and no backfire. The five-slot structure is the whole attack.
 
@@ -86,27 +87,28 @@ There is no channel-size multiplier and no backfire. The five-slot structure is 
 | Lightning | **Surge:** a chance to double the cast, plus a bonus on varied hands | +24 cast damage, 30% chance of ×2, +15 if the five-number hand has at least three distinct values |
 | Earth | **Reserves:** a consistency effect that rewards low numbers | +20 cast damage, +5 for each number card of value 1, 2 or 3 in the hand |
 
-The element is applied once per cast to the five-slot total, not once per slot. A boss rule can silence the element; Conduit and Resonance then do not activate.
+The element is applied once per cast to the five-slot total, not once per slot. A boss rule can silence the element.
 
-### Modifier roster (34 definitions)
+### Modifier roster (42 definitions)
 
-Every modifier is one effect. Level values are in brackets. `{v}` in an effect is the value for the instance's current level. Definitions are data, and the 34 cards enter the run through the shop; only the ten starter instances are owned at the start.
+Every modifier changes only the damage of its own slot. Level values are in brackets. `{v}` in an effect is the value for the instance's current level. Definitions are data, and the 42 cards enter the run through the starting roll and the shop; only the ten starting instances are owned at the start.
 
 **Direct damage and number manipulation**
 
 | Modifier | Level 1 | Level 2 | Level 3 |
 | --- | --- | --- | --- |
 | **Amplify** | +6 damage | +9 | +12 |
-| **Pierce** | ×1.25 slot damage | ×1.40 | ×1.55 |
-| **Reforge** | Add +1 to the paired number before other checks | +2 | +3 |
-| **Steady** | +4 damage | +6 | +8 |
-| **High Roller** | +10 if the number is 6 or 7 | +16 | +22 |
+| **Pierce** | ×2 slot damage | ×2.5 | ×3 |
+| **Mimic** | Counts as the hand's highest number, +2 | +4 | +6 |
+| **High Roller** | +10 if the number is 6 or higher | +16 | +22 |
 | **Underdog** | +14 if the number is 1 or 2 | +20 | +26 |
 | **Odd Spark** | +6 if the number is odd | +9 | +12 |
 | **Even Keel** | +6 if the number is even | +9 | +12 |
-| **Precision** | ×1.5 if the number is exactly 4 | ×1.75 | ×2 |
-| **Critical** | 20% chance of ×2 slot damage | 25% | 30% |
-| **Jackpot** | 10% chance of ×3 slot damage | 15% | 20% |
+| **Precision** | ×4 if the number is exactly 4 | ×5 | ×6 |
+| **Critical** | 35% chance of ×4 slot damage | 40% chance of ×4 | 45% chance of ×5 |
+| **Jackpot** | 15% chance of ×8 slot damage | 20% chance of ×8 | 25% chance of ×10 |
+| **Spread** | +2 per point between the hand's highest and lowest number | +3 | +4 |
+| **Heft** | +4 per number of 6 or higher in the hand | +6 | +8 |
 
 **Slot position and neighbors**
 
@@ -115,11 +117,16 @@ Every modifier is one effect. Level values are in brackets. `{v}` in an effect i
 | **Opener** | +12 in slot 1 | +18 | +24 |
 | **Center Stage** | +8 in slot 3 | +12 | +16 |
 | **Crescendo** | +12 in slot 4 or 5 | +18 | +24 |
+| **Climb** | +2 for each step of the slot's position (slot 5 counts five times) | +3 | +4 |
+| **Homecoming** | +16 if the number equals its slot number (1 to 5) | +24 | +32 |
 | **Momentum** | +10 if this number is higher than the previous slot's | +15 | +20 |
 | **Backbeat** | +10 if this number is lower than the previous slot's | +15 | +20 |
 | **Sequence** | +15 if this number is exactly 1 higher than the previous slot's | +22 | +30 |
 | **Mirror** | +15 if this number matches the mirrored slot (1↔5, 2↔4; slot 3 never) | +22 | +30 |
-| **Chain Reaction** | +5 if this slot's damage is higher than the previous slot's final damage | +8 | +12 |
+| **Complement** | +18 if this number and the previous slot's number add up to 8 | +27 | +36 |
+| **Doublet** | +24 if an adjacent slot has the same number | +36 | +48 |
+| **Cluster** | +12 if this number and its neighbors average 5 or more | +18 | +24 |
+| **Contrast** | +2 per point of difference from the previous slot's number | +3 | +4 |
 
 **Hand pattern and cast timing**
 
@@ -131,30 +138,35 @@ Every modifier is one effect. Level values are in brackets. `{v}` in an effect i
 | **Bedrock** | +12 if tied for the lowest number | +18 | +24 |
 | **Ladder** | +8 if either adjacent slot differs by exactly 1 (once) | +12 | +16 |
 | **Exact Pair** | +16 if this number appears exactly twice | +24 | +32 |
-| **Triplicate** | +20 if this number appears at least three times | +30 | +40 |
 | **Spectrum** | +15 if all five numbers are different | +22 | +30 |
+| **Straight** | +12 if the hand has three consecutive values (in any order) | +18 | +24 |
 | **Overtake** | +10 if this number is above the hand average | +15 | +20 |
 | **Pulse** | +10 on every 2nd cast of a stage | +15 | +20 |
 | **Triad** | +20 on every 3rd cast of a stage | +30 | +40 |
+| **Warmup** | +4 per cast already made in this stage | +5 | +6 |
 
-**Element, stage and armor**
+**Stage and deck state**
 
 | Modifier | Level 1 | Level 2 | Level 3 |
 | --- | --- | --- | --- |
-| **Conduit** | +5 if the element is active and not silenced | +8 | +12 |
-| **Resonance** | ×1.15 slot damage if the element is active and not silenced | ×1.25 | ×1.35 |
-| **First Blood** | +8 on the first cast of a stage | +12 | +16 |
-| **Armorbreaker** | Ignore 5 points of the boss's armor this cast | 8 | 12 |
+| **Finisher** | +14 if the enemy has less than half its HP left | +20 | +26 |
+| **Ambush** | +14 while the enemy has at least half its HP left | +20 | +26 |
+| **Austerity** | +2 per modifier card below 12 in your deck | +3 | +4 |
+| **Pared Down** | +2 per number card below 16 in your deck | +3 | +4 |
+| **Hoard** | +2 per 10 gold held | +3 | +4 |
 
 Rules for the roster:
 
+- A modifier changes only the damage of its own slot. It may read its number, the hand's numbers, its position, its neighbors' numbers and the stage or run facts above, but never another slot's modifier or damage.
 - A condition that is not met never erases the slot's number damage.
 - Chance modifiers use the seeded RNG.
-- Multipliers apply to their assigned slot only.
-- Flat additions are applied before the modifier's multiplier.
+- Each slot has one modifier with one effect, so a multiplier only multiplies the slot's number. That is why the multipliers are large (Pierce ×2 to ×3, Precision ×4 to ×6) and why they want the highest number in the hand.
+- Per-count modifiers (Spread, Heft, Climb, Contrast, Warmup, Austerity, Pared Down, Hoard) add their value once for every unit counted. A count of zero adds nothing, and the card shows as inactive.
+- Austerity and Pared Down count the cards the run owns (both piles plus the hand). Hoard counts the run's gold, which is passed in with the cast.
+- Finisher and Ambush split on exactly half the enemy's HP, so one of them always fires.
 - "Highest", "lowest", "same" and "unique" use the five base numbers drawn for the cast.
 - Tied highest and tied lowest bonuses apply to every tied slot.
-- Slot 1 has no previous slot, so Momentum, Backbeat, Sequence and Chain Reaction cannot activate there. Slot 5 has no next neighbor, so Ladder can only use its left neighbor.
+- Edge slots have fewer neighbors. Slot 1 has no previous slot, so Momentum, Backbeat, Sequence, Complement and Contrast cannot activate there. Ladder, Doublet and Cluster use only the neighbors that exist, and Cluster averages the numbers it has.
 
 ### Enemies and boss rules
 
@@ -176,14 +188,41 @@ A round has two mob stages and then the boss. Each mob stage picks a random mob 
 | Shadow Wisp | 260–300 | 30–40 | 5 | half value above 6 |
 | Any boss (8 of them) | 400–500 | 50–75 | 5 | one seeded random boss rule |
 
-The six boss rules kept or adapted for the dual-deck system:
+The boss-rule pool has twenty rules; the boss stage rolls one of them. The numbers below are the current placeholders from `data/stages/bosses.ts`.
 
-- **Half value above:** number cards above the threshold count as half value (rounded down) before their modifier is applied.
-- **Silenced element:** the element's cast-level effect does not trigger. Conduit and Resonance do not activate.
-- **Armor:** every cast loses 20 damage, never below 0, after slot and element effects. Armorbreaker reduces this loss for the cast.
-- **Regeneration:** the boss heals 30 HP after every cast that does not end the stage.
+**Number rules (before modifiers):**
+
+- **Half value above (5):** number cards above the threshold count as half value (rounded down) before their modifier is applied.
+- **Even halved:** even number cards count as half value (rounded down).
+- **Chaos (2):** one seeded slot's number loses 2, never below 0, on every cast. The preview predicts the same slot.
+
+**Slot rules:**
+
+- **Sealed slot (slot 1):** the modifier in slot 1 does not activate, but the slot still deals its number's base damage.
+- **Ancient Ward (slot 1):** slot 1 deals no damage, but its modifier still activates. Its damage is removed after the modifier resolves, so effects that count active modifiers, such as Blood Pact, still count it.
+- **Disruption:** one seeded slot's modifier is disabled on every cast; the slot keeps its number damage. The preview predicts the same slot.
+- **Iron Will (×1.5):** a slot's cumulative modifier multiplier is capped at ×1.5.
+- **Punishment (+5 / −5):** a number that appears exactly once in the hand gains +5 damage; a number that appears more than once loses 5 damage in every slot that holds it.
+- **Shadow Veil:** after modifiers, the highest-damage slot deals no damage. The leftmost slot wins ties.
+
+**Element and cast-total rules (after the slot sum):**
+
+- **Silenced element:** the element's cast-level effect does not trigger.
+- **Arcane Barrier (50%):** the damage the element contributed is reduced by 50%, rounded down. Slot damage is untouched.
+- **Armor (20):** every cast loses 20 damage, never below 0. No modifier reduces this loss.
 - **Half first cast:** the first cast of the stage deals half damage.
-- **Sealed slot:** the modifier in slot 1 does not activate, but the slot still deals its number's base damage.
+- **Fortified (10%):** every cast loses 10% of its total, rounded down.
+- **Enrage (10% per cast, cap 50%):** each cast after the first adds 10 percentage points of resistance, up to 50%.
+- **Last Stand (above 50% HP, 50%):** while the boss is above half its starting HP, casts deal 50% less damage.
+- **Unstable Magic (every 3rd cast ×2, others ×0.75):** every third cast doubles; the other casts are weakened to 75%. Both are rounded down.
+- **Reflection (5):** every duplicate number after its first copy removes 5 from the cast total.
+
+**Post-cast rules:**
+
+- **Regeneration (30):** the boss heals 30 HP after every cast that does not end the stage.
+- **Blood Pact (10):** the boss heals 10 HP for every modifier that activated in a cast that did not end the stage. The heal cannot reduce the damage already dealt below 0.
+
+Cast-total rules apply in the fixed order listed in `resolveCast`: armor, half first cast, reflection, fortified, enrage, last stand, arcane barrier, unstable magic.
 
 The rules that only existed for Unstable cards or the old channel multiplier (`unstableLimitDelta`, `extraUnstable`, `backfireCost`, `multiplierCap`) are removed.
 
@@ -211,11 +250,11 @@ These use Fire and no boss rule. All modifiers are level 1. They are the anchor 
 
 - Slot 1: 6 + 10 = 16
 - Slot 2: 7 + 6 = 13
-- Slot 3: 4 × 1.25 = 5 (floor)
+- Slot 3: 4 × 2 = 8
 - Slot 4: 2 + 14 = 16
 - Slot 5: 5 + 12 = 17
-- Slots total: 67
-- Fire: +25 = **92**, then gain a burn stack.
+- Slots total: 70
+- Fire: +25 = **95**, then gain a burn stack.
 
 **Cast 2** (one burn stack). Numbers `1, 1, 8, 3, 6`; modifiers in slot order `Underdog, Pair Bond, High Roller, Amplify, Pierce`.
 
@@ -223,23 +262,23 @@ These use Fire and no boss rule. All modifiers are level 1. They are the anchor 
 - Slot 2: 1 + 10 (another slot has a 1) = 11
 - Slot 3: 8 + 10 = 18
 - Slot 4: 3 + 6 = 9
-- Slot 5: 6 × 1.25 = 7 (floor)
-- Slots total: 60
-- Fire: +25 + 8 for one burn stack = **93**, then gain a second stack.
+- Slot 5: 6 × 2 = 12
+- Slots total: 65
+- Fire: +25 + 8 for one burn stack = **98**, then gain a second stack.
 
-**Order test.** Swap Underdog and Crescendo in cast 1: slot 4 becomes 2 + 12 = 14 and slot 5 becomes 5 with Underdog inactive = 5. Slots total 53, Fire adds 25, so the cast scores **78**. This proves the modifier assignment changes the result.
+**Order test.** Swap Underdog and Crescendo in cast 1: slot 4 becomes 2 + 12 = 14 and slot 5 becomes 5 with Underdog inactive = 5. Slots total 56, Fire adds 25, so the cast scores **81**. This proves the modifier assignment changes the result.
 
-**Sealed slot test.** Seal slot 1 in cast 1; High Roller does not activate and slot 1 is 6. Slots total 57, so the cast scores **82**.
+**Sealed slot test.** Seal slot 1 in cast 1; High Roller does not activate and slot 1 is 6. Slots total 60, so the cast scores **85**.
 
-**Half value above 5 test.** In cast 1, the numbers become 3, 3, 4, 2, 5. High Roller no longer sees a 6, so slot 1 is 3. Slots total 50, so the cast scores **75**.
+**Half value above 5 test.** In cast 1, the numbers become 3, 3, 4, 2, 5. High Roller no longer sees a 6, so slot 1 is 3, and Amplify adds to the 3 in slot 2. Slots total 53 (3, 9, 8, 16, 17), so the cast scores **78**.
 
 ## 4. Prototype scope
 
 **In scope**
 
-- 4 elements, 34 modifier definitions with three levels each, and 8 bosses with 6 boss rules
+- 4 elements, 42 modifier definitions with three levels each, and 8 bosses with 20 boss rules
 - Number deck of 14 cards (two each of 1 to 7), no Unstable cards
-- Modifier deck of 10 starter instances (two each of five definitions)
+- Modifier deck of 10 random starter instances (ten distinct level-1 definitions)
 - Dual-deck casting: five numbers, five modifiers, reorderable modifiers, live preview, Finalize Cast
 - Independent draw and discard piles for both decks, with a five-card minimum and per-deck reshuffling
 - Repeating rounds of 2 random mobs and then a random boss with one random rule; enemy HP grows each round
@@ -265,7 +304,7 @@ The stage screen is built for a portrait phone and must fit on one screen withou
   - *Combat log:* the newest 30 lines of the log, newest at the bottom.
   - *Enemy view:* one card with the enemy image (the round and stage, and the stage's rule or "No stage rule", over its corners), its name, its HP as numbers and the HP meter.
   - *Decks:* the chosen element, then both owned decks as cards: one number card per value (the same card as in the cast hand) with its number of copies under it, and one row per owned modifier instance, with a card on the left (level, icon) and its name and current effect on the right.
-- **Cast panel:** the casts left as filled circles; the five fixed number cards as Roman numerals; the modifier assigned to each number under it (level, icon, name and the slot's projected damage, greyed out when its condition does not fire); both decks' draw and discard counts; and the projected cast card with the slot total plus the element's bonus, the projected total, a note that chance effects are not included, and **Finalize Cast** at the bottom of the card.
+- **Cast panel:** the casts left as filled circles; the five fixed number cards as Roman numerals; the modifier assigned to each number under it (level, icon, name and the slot's projected damage, greyed out when its condition does not fire; a chance modifier is not greyed, because its chance is left out of the projection); and the projected cast card with the slot total plus the element's bonus, the projected total, a note that chance effects are not included, and **Finalize Cast** at the bottom of the card.
 
 The Enemy tab is the default. After a finalize and when a stage starts, the view returns to the Enemy tab. Tapping a modifier selects it (its column lights up, the other numbers dim, and a bubble says what it does); tapping another modifier swaps the two, so a swap is two taps. The number cards never move. The selected tab is not saved.
 
@@ -279,7 +318,7 @@ Sound effects are synthesized with the Web Audio API and cover the main actions 
 
 **Other screens**
 
-- **Pick:** the four elements in one row, each a big icon over its name in the element's color. Tapping one selects it and shows its description under the row, and a Choose button pinned at the bottom starts the run. A popup then shows the starting modifier deck, the number-deck summary, the run's seed, and Start and Re-roll.
+- **Pick:** the four elements in one row, each a big icon over its name in the element's color. Tapping one selects it and shows its description under the row, and a Choose button pinned at the bottom starts the run. A popup then shows the starting modifier deck, the number-deck summary, the run's seed, and Start and Re-roll (three at most).
 - **Shop:** the player panel and two tabs (Buy, Decks), with Next stage (or Begin Round) pinned at the bottom. A "Tower progression" panel shows the round and the four steps (Enemy 1, Enemy 2, Boss, Next Round). The Buy tab lists the modifier, number-card, upgrade and removal offers with prices. Buying happens at once; there is no card placement step.
 - **Lost:** the stage screen with a panel saying where the run ended, and New game in place of Finalize Cast.
 
@@ -299,7 +338,7 @@ Sound effects are synthesized with the Web Audio API and cover the main actions 
 - **ModifierDefinition:** id, name, type (`modifier`), and effects. Each effect is a condition, an action and a text template with level values.
 - **ModifierInstance:** `{ instanceId, cardId, level }`, where level is 1, 2 or 3.
 - **ElementDefinition:** id, name, type (`element`), description and cast-level effects.
-- **StageRule:** one of the six boss rules.
+- **StageRule:** one of the twenty boss rules.
 - **StageConfig / StageSetup:** name, HP range, per-round HP growth, casts and an optional rule.
 - **StageState:** the current cast's number and modifier hands, the modifier assignments, both decks' draw and discard piles, HP, casts remaining, cast number, total damage, burn stacks, status and the RNG seed.
 - **CastResult:** score, trace, per-slot damage and the next stage state.
@@ -317,13 +356,15 @@ Sound effects are synthesized with the Web Audio API and cover the main actions 
 
 ## 8. Risks
 
-- **Slot modifiers can run away.** Five independent slot multipliers multiply five separate numbers, not one total, so the risk is lower than a single global multiplier. Keep cast-level multipliers rare and check the simulator's median and high-roll damage.
+- **Slot multipliers are small unless they are large.** A slot's multiplier only sees that slot's number (9 at most), so the multiplier cards are tuned big (Pierce ×2 to ×3, Jackpot up to ×10). Check that they do not outrun the flat cards once the number deck drifts toward 8s and 9s. Keep cast-level multipliers rare and check the simulator's median and high-roll damage.
+- **Always-on cards.** Position cards, Apex, Bedrock, Lone Wolf and Overtake effectively always fire, because the player picks the slot or the hand always has a highest and lowest number. They are the strongest cards in the pool, so watch whether runs get too easy.
+- **Build-around cards start weak.** Austerity, Pared Down and Hoard pay little at the start and more as the player thins a deck or saves gold. The simulator's bot values Hoard by the gold it holds, but it plays no long-term plan.
 - **Hand-pattern modifiers can be dead.** Conditions such as Exact Pair or Spectrum depend on a random five-card hand. The base number value keeps a dead modifier from erasing the slot, but the card can still feel weak. The simulator should track each modifier's contribution.
-- **Modifier deck size trades consistency for variety.** A 10-card deck draws each starter copy in about half of the casts. Buying more modifiers dilutes the good ones. The shop's removal offer and the five-card minimum are the control knobs.
+- **Modifier deck size trades consistency for variety.** A 10-card deck draws each starting card in about half of the casts. Buying more modifiers dilutes the good ones. The shop's removal offer and the five-card minimum are the control knobs.
 - **Upgrade pricing.** Upgrading a specific copy is strong but does not widen the deck; buying a new modifier widens it. The 25/40 prices are placeholders and need a human playtest.
 - **Element balance.** The element applies once to a five-slot total, so Ice's ×3 and Fire's stack scaling were authored for the old formula. The numbers are placeholders until the simulator has been run on the new scoring path.
 - **No free growth.** The shop is the only way to improve either deck, and a stage pays 15 gold plus 5 per unused cast. A run that cannot afford a useful offer is stuck with its starting cards.
-- **Boss rule strength.** Armor and Silenced element can hurt slot-heavy builds differently; Regeneration punishes slow decks. The six rules are not equally hard, and every boss shares the same numbers for now.
+- **Boss rule strength.** The twenty rules are not equally hard: Armor and Silenced element hit slot-heavy and element-reliant builds differently, Regeneration, Enrage and Last Stand punish slow decks, and Shadow Veil, Iron Will and Ancient Ward blunt single-slot stacking. Every boss shares the same numbers for now, so the rolled rule is the main difficulty swing.
 - **Touch assignment.** Rearranging five modifiers on a narrow screen must stay a two-tap operation. Drag-and-drop is not required.
 - **Text prototype limits.** A text-heavy UI can hide feel problems that animation would fix, and the reverse.
 
@@ -331,23 +372,24 @@ Sound effects are synthesized with the Web Audio API and cover the main actions 
 
 - **Channel deck with Unstable cards:** removed in v0.12. The push-your-luck channel was replaced by five fixed number slots and a modifier-assignment decision.
 - **Permanent loadout:** removed. Modifiers are drawn each cast, so a card is not permanently stuck in one slot.
-- **Items:** removed as a category. Useful item effects were folded into modifier definitions (First Blood, Amplify, Pulse and so on).
+- **Items:** removed as a category. Useful item effects were folded into modifier definitions (Amplify, Pulse and so on).
 - **Loadout slot unlocks:** removed. All five slots exist from the start.
 - **Backfire and Unstable tolerance:** removed. A conditional modifier that misses only loses its bonus; it never zeroes the cast.
 - **Channel-size multiplier:** removed. The five-slot sum replaces the power × multiplier model.
 - **Pairing numbers and modifiers:** chosen. The number order is fixed and the player moves modifiers, so assignment is the core decision.
 - **Modifier levels:** chosen over permanent upgrades. Each owned copy has its own level, and the shop upgrades one copy.
-- **Starting modifier deck:** 10 instances, two copies each of five definitions. Chosen so the first two casts show five basic patterns and the first reshuffle is a visible moment.
+- **Slot-only modifiers:** chosen in v0.2. A modifier changes only the damage of its own slot: no running-total multipliers, no effects on other slots' numbers, and no cast-level effects such as armor. Slots are then independent, so the preview is exact per slot and assignment is a plain matching problem. This removed Armorbreaker, Reforge, Chain Reaction, Steady, Triplicate, Conduit, Resonance and First Blood, and added Mimic, Spread, Heft, Climb, Homecoming, Complement, Doublet, Cluster, Contrast, Straight, Warmup, Finisher, Ambush, Austerity, Pared Down and Hoard.
+- **Starting modifier deck:** 10 distinct level-1 definitions rolled from the 42-card pool by the run seed. Chosen so Re-roll on the start screen changes the deck and runs open differently. The roll is capped at three Re-rolls so it cannot be fished for. The simulator shows the random deck is weaker than the old fixed five (smart bot, 30 seeds, average stages: fire 3.0→2.5, ice 8.3→6.1, lightning 5.1→4.0, earth 2.1→2.0), so enemy tuning may need a small pass.
 - **Five-card minimum per deck:** chosen so a full cast can always be dealt. Removing cards is allowed only while the deck stays above the minimum.
 - **Seeded randomness:** all randomness goes through a seeded generator, so runs, chance modifiers and tests are repeatable.
-- **Saving:** the whole game state is saved after every action while a run is in progress. The save format is version 3 and old version-2 saves are rejected safely.
+- **Saving:** the whole game state is saved after every action while a run is in progress. The save format is version 3 and old version-2 saves are rejected safely. A version-3 save that holds a modifier removed in v0.2 is rejected the same way, so that run starts fresh.
 - **Music:** four generated loops (title, stage, boss, shop) bundled as small files and played through Web Audio, with a separate switch and volume. Chosen so the repository needs no licensed music but the music can still be replaced file by file.
 - **Project name:** Wizard Tower. The save, sound and music keys use the `wizard-tower:` prefix.
 
 ## 10. Open questions
 
-- Are the 34 modifier definitions the right first pool, or should some be added after the core set is balanced?
-- Is the 10-card starting modifier deck the right size, and are the upgrade prices (25/40) right?
+- Are the 42 modifier definitions the right pool, or should the always-on cards be trimmed and the weak ones lifted after the simulator runs?
+- Is the 10-card starting modifier deck the right size, is the three-Re-roll budget right, and are the upgrade prices (25/40) right?
 - Do the new element numbers hold up once the simulator runs with five-slot scoring?
 - Should a cast-total multiplier cap return as a specific boss rule, or stay removed?
 - Does the shop need a way to sell a modifier, or is paid removal enough?
