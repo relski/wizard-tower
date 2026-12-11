@@ -216,9 +216,9 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  min-height: 40px;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  min-height: var(--tap-min);
   margin-left: auto; /* the other end of the top bar */
   padding: 0;
   color: var(--text);
@@ -308,7 +308,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  min-height: 40px;
+  min-height: var(--tap-min);
   margin-bottom: -1px; /* the selected line covers the row's own line */
   padding: 0;
   font-size: var(--font-xl);
@@ -373,11 +373,12 @@
   height: auto;
 }
 
-/* the enemy tab: one framed card with the picture on top, then the round and stage, the name and
-   HP, the HP meter, and the stage rule along the bottom */
+/* the enemy tab: one framed card with the name and the round/stage along the top, the picture
+   under them, and the HP bar with the stage rule and the HP numbers along the bottom */
 
-/* The card takes all the height the tab has; the picture inside takes what the text under it
-   leaves and shrinks first on a short screen. */
+/* The card takes all the height the tab has. The picture covers the whole card behind the header
+   and the status row, and the rows' panel backgrounds fade over it; the picture is cropped to
+   fill the card. */
 .enemy-view {
   flex: 1;
   min-height: 0;
@@ -389,24 +390,25 @@
   border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--border));
   border-radius: var(--radius-lg);
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.12);
+  position: relative;
 }
 
-/* The drawing is placed over the whole box so it always has a definite size, and it is cropped
-   to fill it. The fade under it blends the art into the card's text area. */
+/* The drawing covers the whole card behind the header and the status row, which fade over it. */
 .enemy-image {
-  position: relative;
-  flex: 1 1 0;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
   color: var(--muted);
   background: var(--bg);
 }
 
-.enemy-image::after {
-  content: "";
-  position: absolute;
-  inset: 55% 0 0;
-  background: linear-gradient(to top, var(--panel) 0%, transparent 100%);
-  pointer-events: none;
+/* the clear part of the card between the two rows, where the cast animation plays */
+.enemy-cast-area {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  pointer-events: none; /* a tap skips the animation through the card, as before */
 }
 
 .enemy-art {
@@ -423,56 +425,93 @@
 
 .enemy-art > img {
   object-fit: cover;
-  object-position: center 30%;
+  object-position: center;
 }
 
-.enemy-info {
+/* the header row: the name at the left and the round/stage line at the other end. Its background
+   is the card's panel color fading over the picture, so the header blends into the art. */
+.enemy-head {
+  position: relative;
+  z-index: 1; /* over the picture */
   flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  background: var(--panel);
-}
-
-/* the "Round 1 · Stage 2/3" line above the name */
-.enemy-stage {
-  font-size: var(--font-xs);
-  font-weight: bold;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--gold) 60%, var(--text));
-}
-
-.enemy-title {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: linear-gradient(
+    to bottom,
+    var(--panel) 0%,
+    color-mix(in srgb, var(--panel) 45%, transparent) 60%,
+    transparent 100%
+  );
 }
 
 .enemy-name {
   min-width: 0;
   font-family: var(--sans);
   font-size: var(--font-md);
-  line-height: 1.05;
+  line-height: 1.15;
+  font-weight: bold;
+  color: var(--text);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
+/* the "R1 · Stage 2/3" line at the right of the header */
+.enemy-stage {
+  flex: none;
+  font-size: var(--font-xs);
+  font-weight: bold;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+/* the HP numbers at the right of the row under the bar */
 .enemy-hp {
   flex: none;
   font-family: var(--sans);
   font-size: var(--font-md);
+  font-weight: bold;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
-/* the HP meter: a rounded bar, green for the HP that is left. The cast animation sets its value. */
-.enemy-info .damage-meter {
+/* the bottom of the card: the HP bar, then the rule and the HP numbers. Like the header, its
+   panel background fades up into the picture. It sits at the bottom of the card, over it. */
+.enemy-status {
+  position: relative;
+  z-index: 1; /* over the picture */
+  flex: none;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    color-mix(in srgb, var(--panel) 45%, transparent) 40%,
+    var(--panel) 100%
+  );
+}
+
+.enemy-status .damage-meter {
+  display: block;
   margin: 0;
 }
 
-.enemy-info .damage-meter meter {
+.enemy-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.enemy-status .damage-meter meter {
   display: block;
   width: 100%;
   height: 10px;
@@ -502,17 +541,15 @@
   border-radius: var(--radius-pill);
 }
 
-/* the rule strip: a divider, a sparkle and the rule in one line (or "No stage rule") */
+/* the stage rule at the left of the foot row; it wraps instead of moving the HP numbers */
 .enemy-rule {
-  flex: none;
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
   font-size: var(--font-sm);
   line-height: 1.35;
-  background: color-mix(in srgb, var(--bg) 30%, var(--panel));
-  border-top: 1px solid color-mix(in srgb, var(--gold) 25%, var(--border));
 }
 
 .enemy-rule .icon {
@@ -722,6 +759,7 @@
 }
 
 .modal {
+  box-sizing: border-box; /* the padding and border stay inside the screen's gutters */
   width: min(100%, 360px);
   max-height: 100%;
   overflow-y: auto;
@@ -1183,9 +1221,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: stretch;
   gap: var(--space-1);
-  padding: 0 var(--space-1);
+  padding: var(--space-1);
 }
 
 .modifier-card-icon {
@@ -1195,7 +1233,7 @@
   height: 1.5rem;
   color: var(--accent-soft);
   background: var(--accent-wash);
-  border-radius: var(--radius-pill) var(--radius-pill) var(--radius) var(--radius);
+  border-radius: var(--radius);
 }
 
 .modifier-card-icon .icon {
@@ -1204,7 +1242,7 @@
 }
 
 .modifier-card-name {
-  font-size: 0.45rem;
+  font-size: 0.5625rem; /* 9px: a narrow hand still shows a two-line name */
   font-weight: bold;
   line-height: 1.1;
   overflow-wrap: anywhere;
@@ -1554,5 +1592,70 @@
 @media (max-height: 800px) {
   .projected-note {
     display: none;
+  }
+}
+
+/* A short phone: the hand gives up some height so the enemy picture keeps a usable size. The
+   floor stays at 84px, where the two 18px strips still leave room for the icon and a two-line
+   name. Taller phones keep the larger cards. */
+@media (max-height: 700px) {
+  .stage-screen,
+  .stage-cast,
+  .cast-panel {
+    gap: var(--space-1);
+  }
+
+  .slot-columns {
+    --card-height: clamp(84px, 12.5dvh, 116px);
+  }
+
+  .slot-column {
+    padding: 6px 3px;
+  }
+
+  .modifier-card-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .modifier-card-body {
+    gap: 2px;
+  }
+}
+
+/* A very short screen cannot hold the player panel, a usable enemy card and the cast panel at
+   once (a phone on its side, or a portrait phone whose browser bars shrink the visible height).
+   The page still never scrolls: the stage screen becomes the part that scrolls, so the cast
+   panel and Finalize stay reachable instead of being clipped below the screen. The tab body
+   stops scrolling inside itself and gives its content to the stage screen; the enemy card keeps
+   a minimum height so its picture stays usable. app.ts keeps this scroll position through the
+   stage screen's data-scroll-key. */
+@media (max-height: 600px) {
+  .stage-screen {
+    /* max-content rows so the parts keep their height instead of being squeezed; the screen
+       scrolls over them */
+    grid-template-rows: max-content max-content max-content;
+    grid-auto-rows: max-content;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .stage-screen.no-cast {
+    grid-template-rows: max-content max-content;
+  }
+
+  .tab-body {
+    flex: none;
+    overflow: visible;
+  }
+
+  /* the log keeps its natural height too, so the stage screen scrolls over all of it */
+  .tab-body .log {
+    flex: none;
+    height: auto;
+  }
+
+  .enemy-view {
+    min-height: 200px;
   }
 }

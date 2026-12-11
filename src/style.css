@@ -223,12 +223,12 @@ select:focus-visible,
   padding: var(--space-3);
   font-size: var(--font-md);
   text-align: center;
-  background:
+  /* background:
     radial-gradient(120% 90% at 50% 0%, rgba(222, 194, 140, 0.06) 0%, transparent 65%),
     rgba(25, 21, 18, 0.86);
   box-shadow:
     inset 0 1px 0 rgba(244, 234, 213, 0.06),
-    0 12px 30px rgba(0, 0, 0, 0.45);
-  border-radius: 25px;
+    0 12px 30px rgba(0, 0, 0, 0.45); */
+  border-radius: var(--radius);
   border: 1px solid var(--gold);
 }

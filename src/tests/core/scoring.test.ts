@@ -26,7 +26,7 @@ describe("resolveCast: reference casts", () => {
     expect(result.nextState.stacks).toEqual({ burn: 1 });
   });
 
-  it("scores cast 2 with one burn stack as 98", () => {
+  it("scores cast 2 with one burn stack as 106", () => {
     const state = makeState({
       castNumber: 2,
       stacks: { burn: 1 },
@@ -40,7 +40,7 @@ describe("resolveCast: reference casts", () => {
       ]),
     });
 
-    expect(resolveCast(state, fire, MODIFIERS).score).toBe(98);
+    expect(resolveCast(state, fire, MODIFIERS).score).toBe(106);
   });
 
   it("scores 81 when Underdog and Crescendo swap, proving the assignment matters", () => {
@@ -107,8 +107,8 @@ describe("resolveCast: element effects", () => {
       modifiers: modifierHand(["amplify", "amplify", "amplify", "amplify", "amplify"]),
     });
 
-    // 11 per slot = 55, Ice +15 = 70, ×3 = 210
-    expect(resolveCast(state, ice, MODIFIERS).score).toBe(210);
+    // 11 per slot = 55, Ice +15 = 70, ×2.5 = 175
+    expect(resolveCast(state, ice, MODIFIERS).score).toBe(175);
   });
 
   it("Earth counts numbers 1 to 3 in the five-number hand", () => {
@@ -117,8 +117,8 @@ describe("resolveCast: element effects", () => {
       modifiers: modifierHand(["amplify", "amplify", "amplify", "amplify", "amplify"]),
     });
 
-    // 45 across the slots, Earth +20, then +5 for each of 1, 2 and 3 = 80
-    expect(resolveCast(state, earth, MODIFIERS).score).toBe(80);
+    // 45 across the slots, Earth +20, then +16 for each of 1, 2 and 3 = 113
+    expect(resolveCast(state, earth, MODIFIERS).score).toBe(113);
   });
 
   it("Lightning's chance effect is left out of a preview", () => {
@@ -241,7 +241,8 @@ describe("resolveCast: modifier conditions", () => {
       modifiers: modifierHand(["pulse", "pulse", "pulse", "pulse", "pulse"]),
     });
 
-    expect(resolveCast(state, null, MODIFIERS).score).toBe(65);
+    // numbers 1..5 sum to 15, and every 2nd cast each of the five level-1 Pulses adds 18
+    expect(resolveCast(state, null, MODIFIERS).score).toBe(105);
   });
 
   it("Warmup adds a bonus for every cast already made, and nothing on cast 1", () => {

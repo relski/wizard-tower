@@ -23,21 +23,21 @@ function castReadout(cast: CastView): string {
       </div>`;
 }
 
-// The rule strip along the bottom of the card. It always shows a row, with "No stage rule" when
-// the stage has none, so the card does not change height between fights.
+// The stage rule, at the left of the row under the HP bar. It always shows the row, with "No stage
+// rule" when the stage has none, so the card does not change height between fights.
 function ruleStrip(stage: StageState): string {
   if (stage.rule === null) {
     return `
-      <div class="enemy-rule enemy-rule-none">No stage rule</div>`;
+        <div class="enemy-rule enemy-rule-none">No stage rule</div>`;
   }
 
   return `
-      <div class="enemy-rule">${icon("sparkle")}<span>Rule: ${escapeHtml(describeRule(stage.rule))}</span></div>`;
+        <div class="enemy-rule">${icon("sparkle")}<span>Rule: ${escapeHtml(describeRule(stage.rule))}</span></div>`;
 }
 
-// The enemy tab: one card with the picture on top and the fight's details under it: the round and
-// stage, the name and HP, the HP meter and the stage rule. The picture takes the spare height and
-// shrinks first on a short screen, so the name, the HP and the rule keep their size.
+// The enemy tab: one card with the name and the round/stage along its top, the picture under them,
+// and the HP bar, the stage rule and the HP numbers along the bottom. The picture takes the spare
+// height and shrinks first on a short screen, so the header and the HP stay their size.
 export function enemyPanel(game: Game, stage: StageState, cast: CastView | null): string {
   const remainingHp = Math.max(0, stage.targetHp - stage.totalDamage);
 
@@ -45,20 +45,22 @@ export function enemyPanel(game: Game, stage: StageState, cast: CastView | null)
     <section class="panel enemy-view">
       <div class="enemy-image${cast?.hit ? " hit" : ""}">
         <div class="enemy-art" role="img" aria-label="${escapeHtml(stage.name)}">${enemyArt(stage.name)}</div>
-        ${cast !== null ? castReadout(cast) : ""}
       </div>
-      <div class="enemy-info">
-        <div class="enemy-stage">Round ${game.roundNumber} · Stage ${game.stageIndex + 1}/${STAGES_PER_ROUND}</div>
-        <div class="enemy-title">
-          <span class="enemy-name">${escapeHtml(stage.name)}</span>
-          <label class="enemy-hp" for="stage-hp">${hpLabel(remainingHp, stage.targetHp)}</label>
-        </div>
+      <div class="enemy-head">
+        <span class="enemy-name">${escapeHtml(stage.name)}</span>
+        <span class="enemy-stage">R${game.roundNumber} · Stage ${game.stageIndex + 1}/${STAGES_PER_ROUND}</span>
+      </div>
+      <div class="enemy-cast-area">${cast !== null ? castReadout(cast) : ""}</div>
+      <div class="enemy-status">
         <div class="damage-meter">
           <meter id="stage-hp" min="0" max="${stage.targetHp}" value="${remainingHp}">
             ${remainingHp} of ${stage.targetHp}
           </meter>
         </div>
+        <div class="enemy-foot">
+          ${ruleStrip(stage)}
+          <label class="enemy-hp" for="stage-hp">${hpLabel(remainingHp, stage.targetHp)}</label>
+        </div>
       </div>
-      ${ruleStrip(stage)}
     </section>`;
 }

@@ -30,10 +30,11 @@ const steadyHand = (numbers: number[]) => makeState({
 });
 
 describe("boss rule pool", () => {
-  it("contains the six existing rules and all fourteen additions", () => {
-    expect(BOSS_RULES).toHaveLength(20);
+  it("contains the nineteen active rules and leaves Silenced Element out for now", () => {
+    expect(BOSS_RULES).toHaveLength(19);
+    expect(BOSS_RULES.map((rule) => rule.kind)).not.toContain("silenceElement");
     expect(BOSS_RULES.map((rule) => rule.kind)).toEqual(expect.arrayContaining([
-      "halfValueAbove", "silenceElement", "armor", "regeneration", "halfFirstCast", "sealedSlot",
+      "halfValueAbove", "armor", "regeneration", "halfFirstCast", "sealedSlot",
       "reflection", "fortified", "disruption", "enrage", "evenHalved", "shadowVeil",
       "ancientWard", "chaos", "lastStand", "bloodPact", "arcaneBarrier", "unstableMagic",
       "punishment", "ironWill",

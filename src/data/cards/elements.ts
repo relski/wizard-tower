@@ -4,10 +4,10 @@ export const fire: ElementDefinition = {
   id: "fire",
   name: "Fire",
   type: "element",
-  description: "+25 cast damage, +8 per burn stack, then gain a burn stack",
+  description: "+25 cast damage, +16 per burn stack, then gain a burn stack",
   effects: [
     { kind: "addDamage", value: 25 },
-    { kind: "addDamagePerStack", stack: "burn", value: 8 },
+    { kind: "addDamagePerStack", stack: "burn", value: 16 },
     { kind: "addStack", stack: "burn" },
   ],
 };
@@ -16,10 +16,10 @@ export const ice: ElementDefinition = {
   id: "ice",
   name: "Ice",
   type: "element",
-  description: "+15 cast damage, and every 2nd cast is frozen for ×3",
+  description: "+15 cast damage, and every 2nd cast is frozen for ×2.5",
   effects: [
     { kind: "addDamage", value: 15 },
-    { kind: "mulTotalOnNthCast", n: 2, factor: 3 },
+    { kind: "mulTotalOnNthCast", n: 2, factor: 2.5 },
   ],
 };
 
@@ -39,10 +39,10 @@ export const earth: ElementDefinition = {
   id: "earth",
   name: "Earth",
   type: "element",
-  description: "+20 cast damage, +5 for each number of 1, 2 or 3 in the hand",
+  description: "+20 cast damage, +16 for each number of 1, 2 or 3 in the hand",
   effects: [
     { kind: "addDamage", value: 20 },
-    { kind: "addDamagePerLowNumber", threshold: 3, value: 5 },
+    { kind: "addDamagePerLowNumber", threshold: 3, value: 16 },
   ],
 };
 

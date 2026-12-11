@@ -59,7 +59,9 @@ export function describeRule(rule: StageRule): string {
     case "unstableMagic":
       return `Every ${ordinal(rule.bonusEvery)} cast deals ×${rule.bonusMultiplier} damage; other casts deal ${Math.round((1 - rule.penaltyMultiplier) * 100)}% less`;
     case "punishment":
-      return `Unique numbers gain +${rule.uniqueBonus} damage; repeated numbers lose ${rule.repeatedPenalty}`;
+      return rule.uniqueBonus === 0
+        ? `Repeated numbers lose ${rule.repeatedPenalty} damage`
+        : `Unique numbers gain +${rule.uniqueBonus} damage; repeated numbers lose ${rule.repeatedPenalty}`;
     case "ironWill":
       return `Modifier damage multipliers are capped at ×${rule.maxMultiplier} per slot`;
   }

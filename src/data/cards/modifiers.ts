@@ -283,7 +283,7 @@ export const mirror: ModifierDefinition = {
   effects: [
     {
       condition: { kind: "mirrorMatch" },
-      action: { kind: "addDamage", values: levels(15, 22, 30) },
+      action: { kind: "addDamage", values: levels(60, 90, 120) },
       text: "+{v} if this number matches the mirrored slot",
     },
   ],
@@ -432,7 +432,7 @@ export const spectrum: ModifierDefinition = {
   effects: [
     {
       condition: { kind: "allNumbersDifferent" },
-      action: { kind: "addDamage", values: levels(15, 22, 30) },
+      action: { kind: "addDamage", values: levels(23, 34, 46) },
       text: "+{v} if all five numbers are different",
     },
   ],
@@ -471,7 +471,7 @@ export const pulse: ModifierDefinition = {
   effects: [
     {
       condition: { kind: "everyNthCast", n: 2 },
-      action: { kind: "addDamage", values: levels(10, 15, 20) },
+      action: { kind: "addDamage", values: levels(18, 27, 36) },
       text: "+{v} on every 2nd cast of a stage",
     },
   ],
@@ -484,7 +484,7 @@ export const triad: ModifierDefinition = {
   effects: [
     {
       condition: { kind: "everyNthCast", n: 3 },
-      action: { kind: "addDamage", values: levels(20, 30, 40) },
+      action: { kind: "addDamage", values: levels(30, 45, 60) },
       text: "+{v} on every 3rd cast of a stage",
     },
   ],
@@ -512,7 +512,7 @@ export const finisher: ModifierDefinition = {
   effects: [
     {
       condition: { kind: "enemyBelowHalfHp" },
-      action: { kind: "addDamage", values: levels(14, 20, 26) },
+      action: { kind: "addDamage", values: levels(21, 31, 40) },
       text: "+{v} if the enemy has less than half its HP left",
     },
   ],

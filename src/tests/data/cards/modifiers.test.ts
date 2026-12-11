@@ -60,7 +60,7 @@ describe("modifier definitions", () => {
     );
     expect(describeModifier(MODIFIERS_BY_ID.get("hoard")!, 1)).toBe("+2 per 10 gold held");
     expect(describeModifier(MODIFIERS_BY_ID.get("finisher")!, 1)).toBe(
-      "+14 if the enemy has less than half its HP left",
+      "+21 if the enemy has less than half its HP left",
     );
     expect(describeModifier(MODIFIERS_BY_ID.get("mimic")!, 3)).toBe(
       "Counts as the hand's highest number, +6",

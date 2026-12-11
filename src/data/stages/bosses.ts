@@ -3,26 +3,29 @@ import type { StageConfig, StageRule } from "../../core/types";
 // The rules a boss can get. When a boss stage starts, one rule is rolled from this list with the
 // seeded RNG, whichever boss it is, so the same boss can come with different rules.
 // Numbers are placeholders to tune with playtests and the balance simulation.
+// Silenced Element is left out of the pool for now: with the starting decks it won 0% of fights
+// against every element, because the element is up to half of a hand's damage. The rule is still
+// defined in core (types, scoring, descriptions and the save check), so a save that holds it still
+// loads, and putting `{ kind: "silenceElement" }` back here turns it on again.
 export const BOSS_RULES = [
-  { kind: "halfValueAbove", threshold: 5 },
-  { kind: "silenceElement" },
+  { kind: "halfValueAbove", threshold: 3 },
   { kind: "armor", value: 20 },
   { kind: "regeneration", heal: 30 },
   { kind: "halfFirstCast" },
   { kind: "sealedSlot", slot: 0 },
-  { kind: "reflection", damagePerDuplicate: 5 },
-  { kind: "fortified", reductionPercent: 10 },
+  { kind: "reflection", damagePerDuplicate: 10 },
+  { kind: "fortified", reductionPercent: 15 },
   { kind: "disruption" },
   { kind: "enrage", increasePerCastPercent: 10, maxResistancePercent: 50 },
   { kind: "evenHalved" },
   { kind: "shadowVeil" },
   { kind: "ancientWard", slot: 0 },
-  { kind: "chaos", numberReduction: 2 },
-  { kind: "lastStand", hpThresholdPercent: 50, damageReductionPercent: 50 },
+  { kind: "chaos", numberReduction: 4 },
+  { kind: "lastStand", hpThresholdPercent: 50, damageReductionPercent: 30 },
   { kind: "bloodPact", healPerActiveModifier: 10 },
   { kind: "arcaneBarrier", elementReductionPercent: 50 },
-  { kind: "unstableMagic", bonusEvery: 3, bonusMultiplier: 2, penaltyMultiplier: 0.75 },
-  { kind: "punishment", uniqueBonus: 5, repeatedPenalty: 5 },
+  { kind: "unstableMagic", bonusEvery: 3, bonusMultiplier: 2, penaltyMultiplier: 0.65 },
+  { kind: "punishment", uniqueBonus: 0, repeatedPenalty: 10 },
   { kind: "ironWill", maxMultiplier: 1.5 },
 ] as const satisfies readonly StageRule[];
 

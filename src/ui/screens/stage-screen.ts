@@ -35,7 +35,7 @@ export function stageScreen(game: Game, stage: StageState, ui: UiState): string 
       : `<div class="stage-cast">${cast}${lostSection}</div>`;
 
   return `
-    <div class="stage-screen${castRegion === "" ? " no-cast" : ""}">
+    <div class="stage-screen${castRegion === "" ? " no-cast" : ""}" data-scroll-key="stage">
       <div class="stage-top">
         ${playerPanel(game, ui.menuOpen)}
       </div>

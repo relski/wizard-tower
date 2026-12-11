@@ -68,10 +68,10 @@ A modifier instance has a level from 1 to 3. Level 1 is the base effect, level 2
 
 The engine resolves a cast in this fixed order:
 
-1. **Effective number.** Start with the number card's value. A stage rule such as half value above a threshold or even halved changes it before modifiers, and chaos lowers one seeded slot's number by 2. Mimic, the one modifier that rewrites a number, then makes the slot count as the hand's highest number (at half value if the rule applies to it).
+1. **Effective number.** Start with the number card's value. A stage rule such as half value above a threshold or even halved changes it before modifiers, and chaos lowers one seeded slot's number by 4. Mimic, the one modifier that rewrites a number, then makes the slot count as the hand's highest number (at half value if the rule applies to it).
 2. **Slot effects.** For each slot, resolve the assigned modifier. A modifier only ever changes the damage of its own slot, and slots do not read each other's modifiers or damage. A conditional modifier that does not activate leaves the slot with its number value, not zero. Slot boss rules can seal the modifier (sealed slot, disruption), cap its multiplier (Iron Will) or block the slot's damage after the modifier resolves (Ancient Ward).
 3. **Hand and neighbor conditions.** Conditions that compare the five numbers use the five **base** number values from the hand, before modifiers. Mimic only changes the slot it is on. Neighbor conditions use the base numbers of the neighboring slots. Stage and run counts (the enemy's HP, the casts made, the deck sizes and the run's gold) are read as they are when the cast starts.
-4. **Slot sum.** Add the five slot damage values. Shadow Veil then zeroes the highest-damage slot, and Punishment adds +5 to slots whose number appears once and −5 to slots whose number repeats. Scores are whole numbers: floor after every multiplication.
+4. **Slot sum.** Add the five slot damage values. Shadow Veil then zeroes the highest-damage slot, and Punishment takes 10 from slots whose number repeats. Scores are whole numbers: floor after every multiplication.
 5. **Element.** Apply the chosen element's cast-level effect once to the combined total. A silenced element does nothing.
 6. **Boss rule.** Apply the cast-total rules in their fixed order: armor, half first cast, reflection, fortified, enrage, last stand, arcane barrier, unstable magic. Sealed slot, half value, even halved, chaos, disruption, ancient ward, iron will, shadow veil and punishment are applied in the slot steps.
 7. **Stage bookkeeping.** Add the damage, update casts remaining, determine clear or fail, pay gold on a clear, apply regeneration or blood pact when the stage continues, and open the shop.
@@ -82,10 +82,10 @@ There is no channel-size multiplier and no backfire. The five-slot structure is 
 
 | Element | Identity | Numbers |
 | --- | --- | --- |
-| Fire | **Burn:** each cast adds a burn stack, and later casts gain bonus damage per stack | +25 cast damage, +8 per burn stack, then gain a burn stack |
-| Ice | **Rhythm:** every 2nd cast is frozen and scores a large multiplier | +15 cast damage, 2nd cast ×3 (applied after the +15) |
+| Fire | **Burn:** each cast adds a burn stack, and later casts gain bonus damage per stack | +25 cast damage, +16 per burn stack, then gain a burn stack |
+| Ice | **Rhythm:** every 2nd cast is frozen and scores a large multiplier | +15 cast damage, 2nd cast ×2.5 (applied after the +15) |
 | Lightning | **Surge:** a chance to double the cast, plus a bonus on varied hands | +24 cast damage, 30% chance of ×2, +15 if the five-number hand has at least three distinct values |
-| Earth | **Reserves:** a consistency effect that rewards low numbers | +20 cast damage, +5 for each number card of value 1, 2 or 3 in the hand |
+| Earth | **Reserves:** a consistency effect that rewards low numbers | +20 cast damage, +16 for each number card of value 1, 2 or 3 in the hand |
 
 The element is applied once per cast to the five-slot total, not once per slot. A boss rule can silence the element.
 
@@ -122,7 +122,7 @@ Every modifier changes only the damage of its own slot. Level values are in brac
 | **Momentum** | +10 if this number is higher than the previous slot's | +15 | +20 |
 | **Backbeat** | +10 if this number is lower than the previous slot's | +15 | +20 |
 | **Sequence** | +15 if this number is exactly 1 higher than the previous slot's | +22 | +30 |
-| **Mirror** | +15 if this number matches the mirrored slot (1↔5, 2↔4; slot 3 never) | +22 | +30 |
+| **Mirror** | +60 if this number matches the mirrored slot (1↔5, 2↔4; slot 3 never) | +90 | +120 |
 | **Complement** | +18 if this number and the previous slot's number add up to 8 | +27 | +36 |
 | **Doublet** | +24 if an adjacent slot has the same number | +36 | +48 |
 | **Cluster** | +12 if this number and its neighbors average 5 or more | +18 | +24 |
@@ -138,18 +138,18 @@ Every modifier changes only the damage of its own slot. Level values are in brac
 | **Bedrock** | +12 if tied for the lowest number | +18 | +24 |
 | **Ladder** | +8 if either adjacent slot differs by exactly 1 (once) | +12 | +16 |
 | **Exact Pair** | +16 if this number appears exactly twice | +24 | +32 |
-| **Spectrum** | +15 if all five numbers are different | +22 | +30 |
+| **Spectrum** | +23 if all five numbers are different | +34 | +46 |
 | **Straight** | +12 if the hand has three consecutive values (in any order) | +18 | +24 |
 | **Overtake** | +10 if this number is above the hand average | +15 | +20 |
-| **Pulse** | +10 on every 2nd cast of a stage | +15 | +20 |
-| **Triad** | +20 on every 3rd cast of a stage | +30 | +40 |
+| **Pulse** | +18 on every 2nd cast of a stage | +27 | +36 |
+| **Triad** | +30 on every 3rd cast of a stage | +45 | +60 |
 | **Warmup** | +4 per cast already made in this stage | +5 | +6 |
 
 **Stage and deck state**
 
 | Modifier | Level 1 | Level 2 | Level 3 |
 | --- | --- | --- | --- |
-| **Finisher** | +14 if the enemy has less than half its HP left | +20 | +26 |
+| **Finisher** | +21 if the enemy has less than half its HP left | +31 | +40 |
 | **Ambush** | +14 while the enemy has at least half its HP left | +20 | +26 |
 | **Austerity** | +2 per modifier card below 12 in your deck | +3 | +4 |
 | **Pared Down** | +2 per number card below 16 in your deck | +3 | +4 |
@@ -188,13 +188,13 @@ A round has two mob stages and then the boss. Each mob stage picks a random mob 
 | Shadow Wisp | 260–300 | 30–40 | 5 | half value above 6 |
 | Any boss (8 of them) | 400–500 | 50–75 | 5 | one seeded random boss rule |
 
-The boss-rule pool has twenty rules; the boss stage rolls one of them. The numbers below are the current placeholders from `data/stages/bosses.ts`.
+The boss-rule pool has nineteen rules; the boss stage rolls one of them. Silenced Element is defined in the code but left out of the pool for now. The numbers below are the current placeholders from `data/stages/bosses.ts`.
 
 **Number rules (before modifiers):**
 
-- **Half value above (5):** number cards above the threshold count as half value (rounded down) before their modifier is applied.
+- **Half value above (3):** number cards above the threshold count as half value (rounded down) before their modifier is applied.
 - **Even halved:** even number cards count as half value (rounded down).
-- **Chaos (2):** one seeded slot's number loses 2, never below 0, on every cast. The preview predicts the same slot.
+- **Chaos (4):** one seeded slot's number loses 4, never below 0, on every cast. The preview predicts the same slot.
 
 **Slot rules:**
 
@@ -202,20 +202,20 @@ The boss-rule pool has twenty rules; the boss stage rolls one of them. The numbe
 - **Ancient Ward (slot 1):** slot 1 deals no damage, but its modifier still activates. Its damage is removed after the modifier resolves, so effects that count active modifiers, such as Blood Pact, still count it.
 - **Disruption:** one seeded slot's modifier is disabled on every cast; the slot keeps its number damage. The preview predicts the same slot.
 - **Iron Will (×1.5):** a slot's cumulative modifier multiplier is capped at ×1.5.
-- **Punishment (+5 / −5):** a number that appears exactly once in the hand gains +5 damage; a number that appears more than once loses 5 damage in every slot that holds it.
+- **Punishment (−10):** a number that appears more than once in the hand loses 10 damage in every slot that holds it. A number that appears once is untouched.
 - **Shadow Veil:** after modifiers, the highest-damage slot deals no damage. The leftmost slot wins ties.
 
 **Element and cast-total rules (after the slot sum):**
 
-- **Silenced element:** the element's cast-level effect does not trigger.
+- **Silenced element (not in the pool for now):** the element's cast-level effect does not trigger. It won 0% of fights against every element with the starting decks, so it is not rolled until it is reworked.
 - **Arcane Barrier (50%):** the damage the element contributed is reduced by 50%, rounded down. Slot damage is untouched.
 - **Armor (20):** every cast loses 20 damage, never below 0. No modifier reduces this loss.
 - **Half first cast:** the first cast of the stage deals half damage.
-- **Fortified (10%):** every cast loses 10% of its total, rounded down.
+- **Fortified (15%):** every cast loses 15% of its total, rounded down.
 - **Enrage (10% per cast, cap 50%):** each cast after the first adds 10 percentage points of resistance, up to 50%.
-- **Last Stand (above 50% HP, 50%):** while the boss is above half its starting HP, casts deal 50% less damage.
-- **Unstable Magic (every 3rd cast ×2, others ×0.75):** every third cast doubles; the other casts are weakened to 75%. Both are rounded down.
-- **Reflection (5):** every duplicate number after its first copy removes 5 from the cast total.
+- **Last Stand (above 50% HP, 30%):** while the boss is above half its starting HP, casts deal 30% less damage.
+- **Unstable Magic (every 3rd cast ×2, others ×0.65):** every third cast doubles; the other casts are weakened to 65%. Both are rounded down.
+- **Reflection (10):** every duplicate number after its first copy removes 10 from the cast total.
 
 **Post-cast rules:**
 
@@ -264,7 +264,7 @@ These use Fire and no boss rule. All modifiers are level 1. They are the anchor 
 - Slot 4: 3 + 6 = 9
 - Slot 5: 6 × 2 = 12
 - Slots total: 65
-- Fire: +25 + 8 for one burn stack = **98**, then gain a second stack.
+- Fire: +25 + 16 for one burn stack = **106**, then gain a second stack.
 
 **Order test.** Swap Underdog and Crescendo in cast 1: slot 4 becomes 2 + 12 = 14 and slot 5 becomes 5 with Underdog inactive = 5. Slots total 56, Fire adds 25, so the cast scores **81**. This proves the modifier assignment changes the result.
 
@@ -297,12 +297,12 @@ These use Fire and no boss rule. All modifiers are level 1. They are the anchor 
 
 **Stage screen layout**
 
-The stage screen is built for a portrait phone and must fit on one screen without scrolling the page. From top to bottom:
+The stage screen is built for a portrait phone and must fit on one screen without scrolling the page, except on a very short screen (600px tall or less, such as a phone on its side), where the stage screen scrolls so Finalize stays reachable. From top to bottom:
 
 - **Player panel (one row):** the chosen element's icon and the game's title, with the menu button at the other end (the color theme, the run's seed, Sound on/off, Music on/off with a volume slider, and Abandon run). Gold is on the shop's Buy tab.
 - **Tab section:** three flat tabs, each an icon with a word, over one content area that takes the remaining height:
   - *Combat log:* the newest 30 lines of the log, newest at the bottom.
-  - *Enemy view:* one card with the enemy image (the round and stage, and the stage's rule or "No stage rule", over its corners), its name, its HP as numbers and the HP meter.
+  - *Enemy view:* one card with the enemy image filling it, the enemy's name and the round and stage over the top of the image, and its HP bar, the stage's rule (or "No stage rule") and its HP as numbers along the bottom. The header and the bottom row have panel-colored backgrounds that fade into the image instead of meeting it with a line.
   - *Decks:* the chosen element, then both owned decks as cards: one number card per value (the same card as in the cast hand) with its number of copies under it, and one row per owned modifier instance, with a card on the left (level, icon) and its name and current effect on the right.
 - **Cast panel:** the casts left as filled circles; the five fixed number cards as Roman numerals; the modifier assigned to each number under it (level, icon, name and the slot's projected damage, greyed out when its condition does not fire; a chance modifier is not greyed, because its chance is left out of the projection); and the projected cast card with the slot total plus the element's bonus, the projected total, a note that chance effects are not included, and **Finalize Cast** at the bottom of the card.
 
@@ -338,7 +338,7 @@ Sound effects are synthesized with the Web Audio API and cover the main actions 
 - **ModifierDefinition:** id, name, type (`modifier`), and effects. Each effect is a condition, an action and a text template with level values.
 - **ModifierInstance:** `{ instanceId, cardId, level }`, where level is 1, 2 or 3.
 - **ElementDefinition:** id, name, type (`element`), description and cast-level effects.
-- **StageRule:** one of the twenty boss rules.
+- **StageRule:** one of the twenty boss rules (nineteen are in the pool).
 - **StageConfig / StageSetup:** name, HP range, per-round HP growth, casts and an optional rule.
 - **StageState:** the current cast's number and modifier hands, the modifier assignments, both decks' draw and discard piles, HP, casts remaining, cast number, total damage, burn stacks, status and the RNG seed.
 - **CastResult:** score, trace, per-slot damage and the next stage state.
@@ -364,13 +364,13 @@ Sound effects are synthesized with the Web Audio API and cover the main actions 
 - **Upgrade pricing.** Upgrading a specific copy is strong but does not widen the deck; buying a new modifier widens it. The 25/40 prices are placeholders and need a human playtest.
 - **Element balance.** The element applies once to a five-slot total, so Ice's ×3 and Fire's stack scaling were authored for the old formula. The numbers are placeholders until the simulator has been run on the new scoring path.
 - **No free growth.** The shop is the only way to improve either deck, and a stage pays 15 gold plus 5 per unused cast. A run that cannot afford a useful offer is stuck with its starting cards.
-- **Boss rule strength.** The twenty rules are not equally hard: Armor and Silenced element hit slot-heavy and element-reliant builds differently, Regeneration, Enrage and Last Stand punish slow decks, and Shadow Veil, Iron Will and Ancient Ward blunt single-slot stacking. Every boss shares the same numbers for now, so the rolled rule is the main difficulty swing.
+- **Boss rule strength.** The nineteen rules in the pool are not equally hard: Armor and Silenced element hit slot-heavy and element-reliant builds differently, Regeneration, Enrage and Last Stand punish slow decks, and Shadow Veil, Iron Will and Ancient Ward blunt single-slot stacking. Every boss shares the same numbers for now, so the rolled rule is the main difficulty swing.
 - **Touch assignment.** Rearranging five modifiers on a narrow screen must stay a two-tap operation. Drag-and-drop is not required.
 - **Text prototype limits.** A text-heavy UI can hide feel problems that animation would fix, and the reverse.
 
 ## 9. Decisions and rejected ideas
 
-- **Channel deck with Unstable cards:** removed in v0.12. The push-your-luck channel was replaced by five fixed number slots and a modifier-assignment decision.
+- **Channel deck with Unstable cards:** removed in v0.2. The push-your-luck channel was replaced by five fixed number slots and a modifier-assignment decision.
 - **Permanent loadout:** removed. Modifiers are drawn each cast, so a card is not permanently stuck in one slot.
 - **Items:** removed as a category. Useful item effects were folded into modifier definitions (Amplify, Pulse and so on).
 - **Loadout slot unlocks:** removed. All five slots exist from the start.
@@ -385,6 +385,7 @@ Sound effects are synthesized with the Web Audio API and cover the main actions 
 - **Saving:** the whole game state is saved after every action while a run is in progress. The save format is version 3 and old version-2 saves are rejected safely. A version-3 save that holds a modifier removed in v0.2 is rejected the same way, so that run starts fresh.
 - **Music:** four generated loops (title, stage, boss, shop) bundled as small files and played through Web Audio, with a separate switch and volume. Chosen so the repository needs no licensed music but the music can still be replaced file by file.
 - **Project name:** Wizard Tower. The save, sound and music keys use the `wizard-tower:` prefix.
+- **Element and boss-rule tuning pass (partly verified):** from the first balance runs (60 seeds, 4 elements, 5 play styles): Fire +8 → +16 per burn stack, Ice ×3 → ×2.5, Earth +5 → +16 per low number, Last Stand 50% → 30% reduction, Chaos 2 → 4, Punishment +5/−5 → +0/−10, Fortified 10% → 15%, Reflection 5 → 10, Unstable Magic weak casts ×0.75 → ×0.65, Half Value Above threshold 5 → 3. The first runs showed ice far ahead (7.9 stages average against earth's 2.2), earth nearly unplayable, Last Stand and Silenced Element as near-automatic losses (0% wins at the first boss), and Punishment as a net buff. The first round left Fire and Earth far behind Ice and Lightning (first-boss wins of 60% and 57%, and only 25% and 10% of runs reaching 6+ stages), because their bonuses are flat and do not grow with shop upgrades. Raising them again settled it: with Fire +16, Ice ×2.5 and Earth +16 the smart style cleared 7.9 stages with Ice and Lightning, 6.6 with Fire and 6.0 with Earth (60 seeds, about ±0.4 each), and 43–60% of runs reached 6+ stages. A bot bug that kept Lightning from ever shopping was fixed along the way: its valuation let one dice roll decide every comparison. The boss-rule numbers were then tuned in the simulator's `bosses` mode (starting decks, 60 seeds) until the rules cost between about 4 and 39 points of power, instead of splitting into a hard group and a trivial one. Chaos (capped by how small a number is) and Iron Will (it only caps modifier multipliers, which starting decks barely have) cannot be judged that way and keep their numbers. Silenced Element was taken out of the pool for now (it won 0% of fights against every element, and silencing only the first two casts still looked too harsh); the rule stays defined in the code. Five weak modifiers were raised so each adds about 8–9 damage per draw instead of 2–6 (level 1; later levels scale the same way): Mirror +15 → +60, Spectrum +15 → +23, Pulse +10 → +18, Triad +20 → +30 and Finisher +14 → +21.
 
 ## 10. Open questions
 

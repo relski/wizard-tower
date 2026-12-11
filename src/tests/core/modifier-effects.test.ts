@@ -140,7 +140,7 @@ describe("stage state modifiers", () => {
 
     expect(at(0)).toEqual([1, 2, 3, 4, 5]);
     expect(at(50)).toEqual([1, 2, 3, 4, 5]);
-    expect(at(51)).toEqual([15, 16, 17, 18, 19]);
+    expect(at(51)).toEqual([22, 23, 24, 25, 26]);
   });
 
   it("Ambush fires only while the enemy has at least half its HP left", () => {

@@ -66,7 +66,7 @@ describe("pickScreen", () => {
   it("shows the picked element's description and Choose button", () => {
     const html = pickScreen(createGame(3), ui({ pickElement: "ice" }));
 
-    expect(html).toContain("frozen for ×3");
+    expect(html).toContain("frozen for ×2.5");
     expect(html).toContain('data-id="ice"');
     expect(html).toContain("Choose Ice");
   });
@@ -160,7 +160,7 @@ describe("enemyPanel", () => {
     const stage = { ...game.stage!, rule: null };
     const html = enemyPanel(game, stage, null);
 
-    expect(html).toContain("Round 1 · Stage 1/3");
+    expect(html).toContain("R1 · Stage 1/3");
     expect(html).toContain('class="enemy-stage"');
     expect(html).toContain('class="enemy-name"');
     expect(html).toContain(hpLabel(stage.targetHp, stage.targetHp));

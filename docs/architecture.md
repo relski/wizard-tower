@@ -46,7 +46,7 @@ wizard-tower/
    │  ├─ modifier-deck.ts     createStartingModifierDeck (ten random level-1 definitions from the pool)
    │  ├─ stages/
    │  │  ├─ enemies.ts        the twelve mobs
-   │  │  ├─ bosses.ts         the eight bosses and the BOSS_RULES pool (twenty rules)
+   │  │  ├─ bosses.ts         the eight bosses and the BOSS_RULES pool (nineteen rules)
    │  │  └─ rounds.ts         MOB_POOL, BOSS_POOL, MOBS_PER_ROUND, STAGES_PER_ROUND, BOSS_STAGE_INDEX
    │  └─ tuning.ts            cast size, deck minimum, prices, gold, upgrade prices
    ├─ state/
@@ -54,34 +54,36 @@ wizard-tower/
    │  ├─ save.ts              SavedGame version 3: serializeGame, deserializeGame, isSaveable
    │  └─ save-storage.ts      persistGame and loadSavedGame, the only code that touches localStorage
    ├─ ui/
-      ├─ app.ts               mounts the app, keeps UI-only state and cast playback, handles clicks
-      ├─ html.ts              escapeHtml (safe in text and in quoted attributes)
-      ├─ icons.ts             inline SVG icons, and modifierIcon (an icon chosen from a modifier's first effect)
-      ├─ roman.ts             toRoman, the Roman numerals on the number cards
-      ├─ enemy-art.ts         imported enemy illustrations, looked up by stage name, with a fallback
-      ├─ ui-state.ts          UiState: menu, tabs, selected modifier, cast animation, pick state
-      ├─ theme.ts             named color palettes and the persisted theme preference
-      ├─ screens/
-      │  ├─ screen-shell.ts   the frame of the pick and shop screens
-      │  ├─ pick-screen.ts    the four elements and the Choose button
-      │  ├─ shop-screen.ts    Buy and Decks tabs, tower progression and Next stage
-      │  └─ stage-screen.ts   player panel, tab section, cast panel and Finalize
-      ├─ components/
-      │  ├─ player-panel.ts   top bar: the element's icon, the game's title, menu
-      │  ├─ tab-section.ts    three flat tabs with an icon and a word (log, enemy, decks)
-      │  ├─ enemy-panel.ts    one card: picture with round/stage and rule badges, name, HP numbers, HP meter
-      │  ├─ deck-panel.ts     owned number and modifier decks, with levels and effects
-      │  ├─ lost-panel.ts     where the run ended
-      │  ├─ start-popup.ts    the starting decks popup (element, decks, seed, Start, Re-roll)
-      │  ├─ cast-panel.ts     number cards, modifier cards, projected cast with the action buttons
-      │  ├─ action-bar.ts     Finalize Cast, or New game
-      │  └─ log-panel.ts      the newest 30 log lines
-      ├─ animation/
-      │  ├─ cast-timeline.ts  castTimeline: a trace as frames with durations (pure), plus drainDamage
-      │  └─ cast-playback.ts  playCast: runs the frames with timers and requestAnimationFrame
-      ├─ audio/
-      │  ├─ sound.ts          Web Audio sound effects, the mute switch
-      │  └─ music.ts          background loops: the shared music player, its switch and volume
+   │  ├─ app.ts               mounts the app, keeps UI-only state and cast playback, handles clicks
+   │  ├─ drag.ts              pointer-event drag-and-drop for modifier cards (the same swap as two taps)
+   │  ├─ html.ts              escapeHtml (safe in text and in quoted attributes)
+   │  ├─ icons.ts             inline SVG icons, and modifierIcon (an icon chosen from a modifier's first effect)
+   │  ├─ roman.ts             toRoman, the Roman numerals on the number cards
+   │  ├─ enemy-art.ts         imported enemy illustrations, looked up by stage name, with a fallback
+   │  ├─ ui-state.ts          UiState: menu, tabs, selected modifier, cast animation, pick state
+   │  ├─ theme.ts             named color palettes and the persisted theme preference
+   │  ├─ screens/
+   │  │  ├─ screen-shell.ts   the frame of the pick and shop screens
+   │  │  ├─ pick-screen.ts    the four elements and the Choose button
+   │  │  ├─ shop-screen.ts    Buy and Decks tabs, tower progression and Next stage
+   │  │  └─ stage-screen.ts   player panel, tab section, cast panel and Finalize
+   │  ├─ components/
+   │  │  ├─ player-panel.ts   top bar: the element's icon, the game's title, menu
+   │  │  ├─ tab-section.ts    three flat tabs with an icon and a word (log, enemy, decks)
+   │  │  ├─ enemy-panel.ts    one card: picture behind the name and round/stage, HP bar, rule and HP numbers
+   │  │  ├─ deck-panel.ts     owned number and modifier decks, with levels and effects
+   │  │  ├─ lost-panel.ts     where the run ended
+   │  │  ├─ start-popup.ts    the starting decks popup (element, decks, seed, Start, Re-roll)
+   │  │  ├─ cast-panel.ts     number cards, modifier cards, projected cast with the action buttons
+   │  │  ├─ action-bar.ts     Finalize Cast, or New game
+   │  │  └─ log-panel.ts      the newest 30 log lines
+   │  ├─ animation/
+   │  │  ├─ cast-timeline.ts  castTimeline: a trace as frames with durations (pure), plus drainDamage
+   │  │  ├─ cast-playback.ts  playCast: runs the frames with timers and requestAnimationFrame
+   │  │  └─ deal.ts           handKey: marks a new hand so the deal animation plays once
+   │  ├─ audio/
+   │  │  ├─ sound.ts          Web Audio sound effects, the mute switch
+   │  │  └─ music.ts          background loops: the shared music player, its switch and volume
    │  └─ styles/
    │     ├─ tokens.css        colors, type scale, spacing, radius, shadow, motion, tap size, safe areas
    │     ├─ stage-layout.css  the fixed-height layout of the stage screen
@@ -363,7 +365,7 @@ A run in progress is saved to localStorage under the key `wizard-tower:save` aft
 
 `src/style.css` holds the base styles shared by the screens. All colors, type sizes, spacing, radius, shadow, motion, the 44px tap size and the safe-area insets are custom properties in `ui/styles/tokens.css`; it defines 24 selectable palettes with explicit light and dark variants. `main.ts` imports tokens, then `style.css`, then `stage-layout.css`, then `components.css`. New styles use the tokens and not raw values. `index.html` sets `viewport-fit=cover`, and the page padding uses the safe-area insets so nothing sits under a notch or the home bar.
 
-Every screen fits the screen height. `app.ts` puts a `fit-screen` class on `#app`, and `stage-layout.css` sizes `#app` to `100dvh` with no page scroll. Each screen is a grid with a fixed top, a middle that scrolls inside itself, and the buttons pinned at the bottom. On the stage screen the grid has three regions: the player panel, the tab section (the selected tab's content, `.tab-body`, scrolls) and the cast panel, which ends with the Finalize button (a lost run adds a fourth region for New game). The pick and shop screens use `screenShell` (top, `.screen-body`, optional buttons). The part that scrolls has a `data-scroll-key`, and `app.ts` keeps its scroll position across re-renders as long as the key is the same.
+Every screen fits the screen height. `app.ts` puts a `fit-screen` class on `#app`, and `stage-layout.css` sizes `#app` to `100dvh` with no page scroll. Each screen is a grid with a fixed top, a middle that scrolls inside itself, and the buttons pinned at the bottom. On the stage screen the grid has three regions: the player panel, the tab section (the selected tab's content, `.tab-body`, scrolls) and the cast panel, which ends with the Finalize button (a lost run adds a fourth region for New game). The pick and shop screens use `screenShell` (top, `.screen-body`, optional buttons). When the viewport is 600px tall or less (which covers a phone on its side) the stage screen itself scrolls instead, so the cast panel is never clipped; the tab body then stops scrolling inside itself. Every part that scrolls has a `data-scroll-key`, and `app.ts` keeps each one's scroll position across re-renders as long as its key is the same.
 
 The stage and shop screens have the player panel as their top row (the chosen element's icon and the game's title "Wizard Tower" on the left, the menu button at the other end, as a plain row without a box), and the pick screen has a title block with the seed. The menu button in the player panel opens a small menu with the color-theme selector first, then the run's seed, the sound switch, the music switch and volume slider, and Abandon run (not on a lost run). Gold is shown on the shop's Buy tab, and the element is described on the Decks tab. The 24 named palettes use the device's light/dark setting; the selected palette is stored under `wizard-tower:theme`, separately from the run and sound preferences. Whether the menu is open is UI state (`menuOpen` in `mountApp`), never saved, and other buttons close it (the sound and music switches and the theme selector keep it open).
 
@@ -378,11 +380,11 @@ All UI-only state is one `UiState` object (`ui/ui-state.ts`) that `mountApp` bui
 - **Keyboard focus** shows a ring (`--focus-ring`) on every button and on the log.
 - **Motion is short and optional.** Button transitions use `--ease-quick`, and `prefers-reduced-motion: reduce` turns off transitions, the press effect and the cast animation.
 - **All buttons** use `touch-action: manipulation` (no double-tap zoom delay) and have no tap highlight.
-- **The cast panel is compact.** The hand is five equal columns (their heights follow the screen height, `--number-height` and `--card-height`), so the panel fits above a phone's thumb without pushing the enemy panel off screen. On a short screen the note under the projected cast goes first.
+- **The cast panel is compact.** The hand is five equal columns (their heights follow the screen height, `--number-height` and `--card-height`), so the panel fits above a phone's thumb without pushing the enemy panel off screen. On a short screen the note under the projected cast goes first, then the cards shrink (down to 84px, where the strips and a two-line modifier name still fit); at 600px of height or less the stage screen scrolls instead of shrinking further. Touch targets stay at least 44px.
 
 ### Other screens
 
-- **Pick:** a title block (title, short explanation, seed) and the four elements in one row of `.element-pick` buttons, each a big icon over its name in the element's color. Tapping one only selects it (`select-element`, kept in `pickElement`); the selected element's description shows in a panel under the row, and the Choose button pinned at the bottom (`pick`) starts the run. After the pick, `startingDecksPopup` shows over the first stage: the starting modifier deck (grouped by definition, with levels) and the number-deck summary, so the player sees what the run starts with. The popup also shows the run's seed and has Start (or Escape) and Re-roll. Re-roll (`reroll` in the store, which calls `applyReroll`) starts a new run with a fresh seed from the clock and the same element. It only works before the first finalize; the popup allows three Re-rolls (`REROLL_LIMIT`, in UI state) and disables the button at zero. The popup is UI state only, so a reload during the first stage does not show it again.
+- **Pick:** a title block (the title, with the seed under the scrolling body) and the four elements in one row of `.element-pick` buttons, each a big icon over its name in the element's color. The short explanation of the cast scrolls with the elements, so the row stays above the fold on a short screen. Tapping one only selects it (`select-element`, kept in `pickElement`); the selected element's description shows in a panel under the row, and the Choose button pinned at the bottom (`pick`) starts the run. After the pick, `startingDecksPopup` shows over the first stage: the starting modifier deck (grouped by definition, with levels) and the number-deck summary, so the player sees what the run starts with. The popup also shows the run's seed and has Start (or Escape) and Re-roll. Re-roll (`reroll` in the store, which calls `applyReroll`) starts a new run with a fresh seed from the clock and the same element. It only works before the first finalize; the popup allows three Re-rolls (`REROLL_LIMIT`, in UI state) and disables the button at zero. The popup is UI state only, so a reload during the first stage does not show it again.
 - **Shop:** the player panel and two tabs (Buy, Decks) on top, the selected tab's content in the scrolling middle, and Next stage (or Begin Round) pinned at the bottom, with a tower progression panel above the button. The Buy tab lists every current offer with its price and disables what the player cannot afford. Buying a modifier adds an instance to the modifier deck; buying an upgrade or removal applies to the named instance. There is no placement step. The Decks tab shows both owned decks. The selected tab is UI state (`shopTab` in `mountApp`), never saved. Leaving the shop, restarting and abandoning reset it to Buy.
 - **Lost:** the stage screen with a "Run over" panel (where the run ended and the gold left) under the cast panel, and New game in place of Finalize Cast.
 
@@ -421,10 +423,10 @@ When a cast is finalized, `finalizeStage` in `state/game.ts` stores a `CastRepor
 
 ### Stage screen
 
-The stage screen is one portrait screen that fits a phone without scrolling the page. Top to bottom:
+The stage screen is one portrait screen that fits a phone without scrolling the page (on a very short screen the stage screen scrolls inside the page; see the layout rules below). Top to bottom:
 
 1. **Player panel:** the element's icon, the game's title and, at the other end, a menu button (the color theme, the run's seed, the sound switch, the music switch and volume, and Abandon run).
-2. **Tab section:** a row of three flat tabs (combat log, enemy view, decks), each an icon with a word, above one content area that takes the remaining height. The selected tab has an accent line under it. The enemy view is one framed card: the picture fades into the card's panel, then the round and stage line, the uppercase name and the HP as numbers, the green HP meter, and a rule strip along the bottom with a sparkle and the stage's rule (or "No stage rule").
+2. **Tab section:** a row of three flat tabs (combat log, enemy view, decks), each an icon with a word, above one content area that takes the remaining height. The selected tab has an accent line under it. The enemy view is one framed card: the picture covers the whole card, with the uppercase name and the `R1 · Stage 1/3` line in a header over it and, along the bottom, the green HP bar, then the stage's rule (with a sparkle, or "No stage rule") and the HP as numbers. The header and the status row have no hard edge: their panel-colored backgrounds fade into the picture, so the art runs behind the text.
 3. **Cast panel:** the casts left as filled circles; the five columns of the hand, each one frame with a fixed number card (a Roman numeral in an arch; not a button), a link with the slot's projected damage (`↓ 12`) and the modifier assigned to it (level, icon and name; greyed out when its condition does not fire, except a chance modifier in the projection); and the projected cast card: the slot total plus what the element adds (and what a boss rule takes), the projected total, a note that chance effects are not included, and the Finalize Cast button.
 4. **Action bar:** Finalize Cast lives inside the projected cast card. Once the run is lost there is no projected cast, so New game gets its own region under the "Run over" panel.
 
@@ -437,7 +439,7 @@ UI rules for this screen:
 - **The cast panel only shows with the Enemy tab.** The Combat Log and Decks tabs hide it (and Finalize Cast) so they get the whole screen; the stage screen then has the class `no-cast`. A lost run keeps its "Run over" panel and New game button on every tab.
 - **The selected tab is UI state**, kept in the UI layer. It is not in `Game` and is never saved. It starts on the Enemy tab, and the UI returns to it after a finalize and when a stage starts.
 - **A new hand is dealt with an animation.** Each cast (and each new stage) deals new cards: the five number cards drop into place one after another, then the five modifier cards rise into place. `app.ts` keeps the key of the last dealt hand (`handKey` in `ui/animation/deal.ts`) and sets `UiState.deal` once per new hand, so selecting, swapping or switching tabs never replays it. It waits behind the starting decks popup, and is skipped with reduced motion or when the cast panel is hidden.
-- **The page never scrolls.** The screen is sized to the viewport height (using the dynamic viewport unit and safe-area insets), and only the log, the deck list and the tab body scroll inside their own area. The enemy image shrinks on short screens so the HP meter keeps its size.
+- **The page never scrolls.** The screen is sized to the viewport height (using the dynamic viewport unit and safe-area insets), and only the log, the deck list and the tab body scroll inside their own area. The enemy image shrinks on short screens so the HP meter keeps its size. At 600px of height or less (a phone on its side, or a portrait phone whose browser bars leave too little) the whole stage screen scrolls instead, because the cast panel and Finalize cannot all fit; the tab body then stops scrolling inside itself.
 - **Icon-only tabs and buttons need accessible labels.**
 - The UI still never computes scores or chance rolls itself; it reads them from the game state, the preview and the trace.
 
@@ -446,7 +448,7 @@ UI rules for this screen:
 - Vitest, with `npm run test:run` for a single run.
 - **Balance simulator** (`scripts/balance/`): a bot plays whole runs with the real game code, and `npm run balance` prints how the elements, enemies and bosses hold up. It lives outside `src/` and is not in `tsconfig.json`'s `include`, so it is not part of `npm run build`, the tests or the deploy. It runs with `npx --yes tsx`.
   - `bot.ts` has the bot: it pairs modifiers with numbers (a greedy style and a smart style that tries the permutations), buys shop offers by how much they improve a made-up four-cast stage, and calls the game's own functions. It uses the real scoring path, not a separate formula.
-  - `run.ts` has the modes: `seed`, `sample --seeds N`, `mobs --seeds N`, and `all`. `--seed N` sets the seed and `--cap N` stops a run after N stages cleared.
+  - `run.ts` has the modes: `seed`, `sample --seeds N`, `mobs --seeds N`, `bosses --seeds N`, and `all`. `--seed N` sets the seed and `--cap N` stops a run after N stages cleared. `sample` also prints a per-modifier table for the smart style (how often a run starts with and ends with the card, how often it fires, and the damage it adds per draw; chance modifiers are not measured because the preview does not roll them). `mobs` and `bosses` fight each mob or boss rule with the starting decks and print the win rate and a power table (damage over all casts as a share of the enemy's HP, so an easy fight and a close one differ even when both are won); `--round N` uses that round's HP and `--style NAME` picks the play style (default greedy, which matched smart and is faster). `--tune` (repeatable) changes one number of an element, a boss rule or a modifier for one run only, so a tuning idea can be compared with the baseline without editing `src/` or the tests: `--tune earth.addDamagePerLowNumber=16`, `--tune rule.chaos.numberReduction=7`, `--tune mod.amplify.values=6,9,12` (one number sets level 1 only, three set every level) or `--tune mod.high_roller.value=7`. A wrong name prints the names or numbers that can be tuned.
   - The bot is a mediocre player, so compare elements, enemies and tuning changes with each other. A changed modifier or tuning number is picked up automatically.
 - Tests live in `src/tests/`, grouped by the source area they cover (`*.test.ts`). `src/tests/core/test-helpers.ts` has `makeState`, `numberCards` and `modifierHand` for building a stage state.
 - Chance tests use fixed seeds found by searching for one whose first roll hits or misses, so lucky effects are tested deterministically.
@@ -465,7 +467,7 @@ UI rules for this screen:
 The reference casts from the overview. With Fire and no boss rule, using level-1 modifiers:
 
 - Cast 1: numbers `6, 7, 4, 2, 5` and modifiers `High Roller, Amplify, Pierce, Underdog, Crescendo` in slot order score **95**.
-- Cast 2: one burn stack, numbers `1, 1, 8, 3, 6` and modifiers `Underdog, Pair Bond, High Roller, Amplify, Pierce` in slot order score **98**.
+- Cast 2: one burn stack, numbers `1, 1, 8, 3, 6` and modifiers `Underdog, Pair Bond, High Roller, Amplify, Pierce` in slot order score **106**.
 - Swapping Underdog and Crescendo in cast 1 scores **81**, which proves the assignment matters.
 - Sealing slot 1 in cast 1 scores **85**, and the slot still deals its base number.
 - With half value above 5 in cast 1, the numbers become `3, 3, 4, 2, 5` and the cast scores **78**.

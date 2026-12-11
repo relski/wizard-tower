@@ -41,15 +41,14 @@ describe("describeRule", () => {
     expect(text(23)).toContain("Every 23rd cast");
   });
 
-  it("keeps all twenty boss rules", () => {
-    expect(BOSS_RULES).toHaveLength(20);
+  it("keeps all nineteen boss rules", () => {
+    expect(BOSS_RULES).toHaveLength(19);
 
     const kinds = new Set<StageRule["kind"]>(BOSS_RULES.map((rule) => rule.kind));
 
     expect(kinds).toEqual(
       new Set([
         "halfValueAbove",
-        "silenceElement",
         "armor",
         "regeneration",
         "halfFirstCast",

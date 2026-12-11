@@ -207,11 +207,18 @@ export function mountApp(root: HTMLElement): void {
       }
     }
 
-    // the part of the screen that scrolls keeps its place when the markup is replaced
-    // (but not when it shows something else, which its scroll key tells)
-    const previousBody = root.querySelector<HTMLElement>("[data-scroll-key]");
-    const previousKey = previousBody?.dataset.scrollKey;
-    const previousScroll = previousBody?.scrollTop ?? 0;
+    // the parts of the screen that scroll keep their place when the markup is replaced
+    // (but not when they show something else, which their scroll key tells). The stage screen
+    // itself scrolls on a very short screen, next to the tab body it holds.
+    const previousScrolls = new Map<string, number>();
+
+    for (const element of root.querySelectorAll<HTMLElement>("[data-scroll-key]")) {
+      const key = element.dataset.scrollKey;
+
+      if (key !== undefined) {
+        previousScrolls.set(key, element.scrollTop);
+      }
+    }
 
     // the log scrolls inside itself: remember whether the player had scrolled up from the newest line
     const previousLog = root.querySelector<HTMLElement>(".log");
@@ -232,10 +239,13 @@ export function mountApp(root: HTMLElement): void {
       deal,
     });
 
-    const body = root.querySelector<HTMLElement>("[data-scroll-key]");
+    for (const element of root.querySelectorAll<HTMLElement>("[data-scroll-key]")) {
+      const key = element.dataset.scrollKey;
+      const previous = key !== undefined ? previousScrolls.get(key) : undefined;
 
-    if (body && body.dataset.scrollKey === previousKey) {
-      body.scrollTop = previousScroll;
+      if (previous !== undefined) {
+        element.scrollTop = previous;
+      }
     }
 
     // show the newest log lines, unless the player had scrolled up to read older ones
