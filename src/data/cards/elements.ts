@@ -39,10 +39,10 @@ export const earth: ElementDefinition = {
   id: "earth",
   name: "Earth",
   type: "element",
-  description: "+20 cast damage, +16 for each number of 1, 2 or 3 in the hand",
+  description: "+20 cast damage, +20 for each number of 1, 2 or 3 in the hand",
   effects: [
     { kind: "addDamage", value: 20 },
-    { kind: "addDamagePerLowNumber", threshold: 3, value: 16 },
+    { kind: "addDamagePerLowNumber", threshold: 3, value: 20 },
   ],
 };
 

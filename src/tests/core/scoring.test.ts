@@ -117,8 +117,8 @@ describe("resolveCast: element effects", () => {
       modifiers: modifierHand(["amplify", "amplify", "amplify", "amplify", "amplify"]),
     });
 
-    // 45 across the slots, Earth +20, then +16 for each of 1, 2 and 3 = 113
-    expect(resolveCast(state, earth, MODIFIERS).score).toBe(113);
+    // 45 across the slots, Earth +20, then +20 for each of 1, 2 and 3 = 125
+    expect(resolveCast(state, earth, MODIFIERS).score).toBe(125);
   });
 
   it("Lightning's chance effect is left out of a preview", () => {
